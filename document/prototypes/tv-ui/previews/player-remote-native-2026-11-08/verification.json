@@ -1,0 +1,496 @@
+{
+  "date": "2026-11-08",
+  "baseline": "92c2a8d1",
+  "viewport": [
+    1440,
+    810
+  ],
+  "densityDpi": 240,
+  "comparisonCount": 28,
+  "geometry": [
+    {
+      "fontScale": 1,
+      "focus": "previous",
+      "controls": [
+        {
+          "control": "play",
+          "native": [
+            60,
+            701,
+            118,
+            759
+          ],
+          "prototype": [
+            60,
+            701,
+            118,
+            759
+          ]
+        },
+        {
+          "control": "previous",
+          "native": [
+            140,
+            699,
+            198,
+            757
+          ],
+          "prototype": [
+            140,
+            699,
+            198,
+            757
+          ]
+        },
+        {
+          "control": "next",
+          "native": [
+            208,
+            701,
+            266,
+            759
+          ],
+          "prototype": [
+            208,
+            701,
+            266,
+            759
+          ]
+        },
+        {
+          "control": "picker",
+          "native": [
+            276,
+            705,
+            366,
+            755
+          ],
+          "prototype": [
+            276,
+            705,
+            366,
+            755
+          ]
+        },
+        {
+          "control": "subtitle",
+          "native": [
+            1158,
+            701,
+            1216,
+            759
+          ],
+          "prototype": [
+            1158,
+            701,
+            1216,
+            759
+          ]
+        },
+        {
+          "control": "audio",
+          "native": [
+            1240,
+            701,
+            1298,
+            759
+          ],
+          "prototype": [
+            1240,
+            701,
+            1298,
+            759
+          ]
+        },
+        {
+          "control": "danmaku",
+          "native": [
+            1322,
+            701,
+            1380,
+            759
+          ],
+          "prototype": [
+            1322,
+            701,
+            1380,
+            759
+          ]
+        }
+      ]
+    },
+    {
+      "fontScale": 1,
+      "focus": "next",
+      "controls": [
+        {
+          "control": "play",
+          "native": [
+            60,
+            701,
+            118,
+            759
+          ],
+          "prototype": [
+            60,
+            701,
+            118,
+            759
+          ]
+        },
+        {
+          "control": "previous",
+          "native": [
+            140,
+            701,
+            198,
+            759
+          ],
+          "prototype": [
+            140,
+            701,
+            198,
+            759
+          ]
+        },
+        {
+          "control": "next",
+          "native": [
+            208,
+            699,
+            266,
+            757
+          ],
+          "prototype": [
+            208,
+            699,
+            266,
+            757
+          ]
+        },
+        {
+          "control": "picker",
+          "native": [
+            276,
+            705,
+            366,
+            755
+          ],
+          "prototype": [
+            276,
+            705,
+            366,
+            755
+          ]
+        },
+        {
+          "control": "subtitle",
+          "native": [
+            1158,
+            701,
+            1216,
+            759
+          ],
+          "prototype": [
+            1158,
+            701,
+            1216,
+            759
+          ]
+        },
+        {
+          "control": "audio",
+          "native": [
+            1240,
+            701,
+            1298,
+            759
+          ],
+          "prototype": [
+            1240,
+            701,
+            1298,
+            759
+          ]
+        },
+        {
+          "control": "danmaku",
+          "native": [
+            1322,
+            701,
+            1380,
+            759
+          ],
+          "prototype": [
+            1322,
+            701,
+            1380,
+            759
+          ]
+        }
+      ]
+    },
+    {
+      "fontScale": 1.3,
+      "focus": "previous",
+      "controls": [
+        {
+          "control": "play",
+          "native": [
+            60,
+            701,
+            118,
+            759
+          ],
+          "prototype": [
+            60,
+            701,
+            118,
+            759
+          ]
+        },
+        {
+          "control": "previous",
+          "native": [
+            140,
+            699,
+            198,
+            757
+          ],
+          "prototype": [
+            140,
+            699,
+            198,
+            757
+          ]
+        },
+        {
+          "control": "next",
+          "native": [
+            208,
+            701,
+            266,
+            759
+          ],
+          "prototype": [
+            208,
+            701,
+            266,
+            759
+          ]
+        },
+        {
+          "control": "picker",
+          "native": [
+            276,
+            705,
+            390,
+            755
+          ],
+          "prototype": [
+            276,
+            705,
+            390,
+            755
+          ]
+        },
+        {
+          "control": "subtitle",
+          "native": [
+            1130,
+            701,
+            1188,
+            759
+          ],
+          "prototype": [
+            1130,
+            701,
+            1188,
+            759
+          ]
+        },
+        {
+          "control": "audio",
+          "native": [
+            1226,
+            701,
+            1284,
+            759
+          ],
+          "prototype": [
+            1226,
+            701,
+            1284,
+            759
+          ]
+        },
+        {
+          "control": "danmaku",
+          "native": [
+            1322,
+            701,
+            1380,
+            759
+          ],
+          "prototype": [
+            1322,
+            701,
+            1380,
+            759
+          ]
+        }
+      ]
+    },
+    {
+      "fontScale": 1.3,
+      "focus": "next",
+      "controls": [
+        {
+          "control": "play",
+          "native": [
+            60,
+            701,
+            118,
+            759
+          ],
+          "prototype": [
+            60,
+            701,
+            118,
+            759
+          ]
+        },
+        {
+          "control": "previous",
+          "native": [
+            140,
+            701,
+            198,
+            759
+          ],
+          "prototype": [
+            140,
+            701,
+            198,
+            759
+          ]
+        },
+        {
+          "control": "next",
+          "native": [
+            208,
+            699,
+            266,
+            757
+          ],
+          "prototype": [
+            208,
+            699,
+            266,
+            757
+          ]
+        },
+        {
+          "control": "picker",
+          "native": [
+            276,
+            705,
+            390,
+            755
+          ],
+          "prototype": [
+            276,
+            705,
+            390,
+            755
+          ]
+        },
+        {
+          "control": "subtitle",
+          "native": [
+            1130,
+            701,
+            1188,
+            759
+          ],
+          "prototype": [
+            1130,
+            701,
+            1188,
+            759
+          ]
+        },
+        {
+          "control": "audio",
+          "native": [
+            1226,
+            701,
+            1284,
+            759
+          ],
+          "prototype": [
+            1226,
+            701,
+            1284,
+            759
+          ]
+        },
+        {
+          "control": "danmaku",
+          "native": [
+            1322,
+            701,
+            1380,
+            759
+          ],
+          "prototype": [
+            1322,
+            701,
+            1380,
+            759
+          ]
+        }
+      ]
+    }
+  ],
+  "physicalTvAcceptance": "pending",
+  "nativePixelFiles": {
+    "bright-large.png": "06bb567fd7eccbc365bcfd173fe979f6affa5bacdf262b9412a60d4666b7bae6",
+    "bright-normal.png": "9033f9eeee75943d4c529009115e6b7677fbe955ec1ae819f540876776297bc9",
+    "cinema-normal.png": "e5021a852c7563b97f81671a2d409aec00bf93ea34f566452eca03ccf6fb8ce0",
+    "dark-large.png": "daa923511b0b481f6e0d7b3121429f1ea073d407de3a743978d9afaa24c08020",
+    "dark-normal.png": "41639d39f445be951c95ae446373a9e37475ef99915a4ae0a13bac53c4567f55",
+    "first.png": "072458f976033b0518251f7e09977c8a2b54ec5d9bd3cfde45852fdbfc008dd7",
+    "last.png": "034914d4e91351c63f6d97068282d24b407e26edcfd9aaa5be6505a2fcef2a39",
+    "next-font1.3.png": "dd5d56243108d020d8a9cb6e34e8c0da7b64a853762750acfd0206694eff499c",
+    "next-font1.png": "299e23a2795cfc004a35ef888c6eac65ba5c4102f6b1243d93cbd5449b62a95b",
+    "paused-focused-large.png": "98a992cb6ac02cfee7ef884aeb621a7ccd8c3c45250da34606fb8b3a1c07e449",
+    "paused-focused-normal.png": "d7f1c9ae7fd62ac5e308317b707b5317e70ed57db421741781063c1c1bae2be7",
+    "paused-idle-large.png": "17bb491c8fb905ad1900c79cf4c3a87e9bd70324fc032570c85b2b8acad3ea97",
+    "paused-idle-normal.png": "3fd23fa62a5c9786fac99d81c6f9efe252e4911fef423627aa199b6a36214143",
+    "picker-large.png": "7734ed30a3616c3dd33bb6e0670c0da7cffb4bc43636e8a39f73e0b12c259b2b",
+    "play-pressed-large.png": "e80f3e31a6ade5276922d520edaa8fcd551cd7c019546903edb1019ae3de9c39",
+    "play-pressed-normal.png": "ee778e7d55fc4f821c46f51f71a48de47da69ec89fad08a59c1898bf8d130819",
+    "playing-focused-large.png": "a7890eb3ec157be40ccf85a7ea0db97e0f4a18674ef7047651dd50e00a95d14a",
+    "playing-focused-normal.png": "37d2755910cfac5dfad61f50a8dc79469d00b7a83e1edd4cb43d216f6ced6929",
+    "playing-idle-large.png": "29442f1422f413917954496cf87858369b5b136c91e8006d43159cbabf4c6580",
+    "playing-idle-normal.png": "75b69d320ed8d0105a163ed7d3991ee4b85b4962b5e17d8debb9cb31125a5c0e",
+    "previous-font1.3.png": "c10e72dcc73e3ec9d67d86b64efcd85b831be7217497f75a3a6a08080050a2fe",
+    "previous-font1.png": "0318923058be4729c4a71ddd62f2f66c0fb6350a494da6bbb79f1335199ff942",
+    "single.png": "eb7006b9d4eee0b86c2063dc0ba110e2e92619b04954fb3b00c67dfa5220db83",
+    "subtitle-large.png": "f177a5517a30516f70bb45fd1e63cd08113c1b256168521bb605d093485bad89",
+    "unseekable.png": "610d881d573085061c5e1b6ac55ac9a4524ddc3c37f71283771d6a0052816d24"
+  },
+  "finalApkSha256": "f1544b477826845b71bb2c84a2f7fda4e183ec056d45532b51bcf70d19c0996d",
+  "instrumentation": {
+    "distinctNormalCasesPassed": 16,
+    "finalLargeFontCasesPassed": 3,
+    "note": "15/16 normal cases passed initially; error-exit DPAD path corrected in test and passed independently."
+  },
+  "build": "BUILD SUCCESSFUL in 2m",
+  "taskEnvironmentCleanup": {
+    "verifiedAt": "2026-11-08T13:45:08.5070741+08:00",
+    "processCount": 0,
+    "listenerCount": 0
+  }
+}

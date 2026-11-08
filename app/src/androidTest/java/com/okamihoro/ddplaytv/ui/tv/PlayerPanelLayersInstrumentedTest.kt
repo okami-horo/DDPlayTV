@@ -42,8 +42,8 @@ import com.xyoye.player.controller.VideoController
 import com.xyoye.player.controller.setting.BaseSettingView
 import com.xyoye.player.controller.setting.DanmuPanelState
 import com.xyoye.player.controller.setting.DanmuSearchState
-import com.xyoye.player.controller.setting.SubtitleQuickView
 import com.xyoye.player.controller.setting.SettingSubtitleStyleView
+import com.xyoye.player.controller.setting.SubtitleQuickView
 import com.xyoye.player.controller.video.PlayerBottomView
 import com.xyoye.player.info.PlayerInitializer
 import com.xyoye.player.info.SettingItem
@@ -100,7 +100,7 @@ class PlayerPanelLayersInstrumentedTest {
                     controller.getSubtitleController().setUserSubtitleVisible(true)
                     controller.onSubtitleTextOutput(MixedSubtitle.fromText("为什么那次衣服没被撞破啊？"))
                 }
-                repeat(6) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
+                repeat(5) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
                 await(scenario) { it.currentFocus?.id == PlayerR.id.danmu_control_iv }
                 key(KeyEvent.KEYCODE_DPAD_CENTER)
                 scenario.onActivity {
@@ -109,17 +109,17 @@ class PlayerPanelLayersInstrumentedTest {
                     assertDanmakuButton(it, false, true)
                 }
                 screenshot("off-focused", "player-danmaku-toggle")
-                repeat(6) { key(KeyEvent.KEYCODE_DPAD_LEFT) }
+                repeat(5) { key(KeyEvent.KEYCODE_DPAD_LEFT) }
                 scenario.onActivity { assertDanmakuButton(it, false, false) }
                 screenshot("off-idle", "player-danmaku-toggle")
-                repeat(6) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
+                repeat(5) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
                 key(KeyEvent.KEYCODE_DPAD_CENTER)
                 scenario.onActivity { assertDanmakuButton(it, true, true) }
                 screenshot("on-focused", "player-danmaku-toggle")
-                repeat(6) { key(KeyEvent.KEYCODE_DPAD_LEFT) }
+                repeat(5) { key(KeyEvent.KEYCODE_DPAD_LEFT) }
                 scenario.onActivity { assertDanmakuButton(it, true, false) }
                 screenshot("on-idle", "player-danmaku-toggle")
-                repeat(6) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
+                repeat(5) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
                 key(KeyEvent.KEYCODE_BACK)
                 scenario.onActivity { assertFalse(it.findViewById<View>(PlayerR.id.danmu_control_iv).isFocusable) }
                 key(KeyEvent.KEYCODE_DPAD_DOWN)
@@ -260,7 +260,7 @@ class PlayerPanelLayersInstrumentedTest {
                     assertFalse(controller.getDanmuController().isUserDanmuVisible())
                     assertDanmakuButton(it, false, false)
                 }
-                repeat(6) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
+                repeat(5) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
                 await(scenario) { it.currentFocus?.id == PlayerR.id.danmu_control_iv }
                 key(KeyEvent.KEYCODE_DPAD_CENTER)
                 scenario.onActivity {
@@ -282,7 +282,7 @@ class PlayerPanelLayersInstrumentedTest {
                     val subtitle = File(context.getExternalFilesDir("a06-fixtures"), "a06-subtitle.srt")
                     subtitle.writeText("1\n00:00:00,000 --> 00:01:50,000\n为什么那次衣服没被撞破啊？\n\n")
                     key(KeyEvent.KEYCODE_DPAD_DOWN)
-                    repeat(4) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
+                    repeat(3) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
                     await(scenario) { it.currentFocus?.id == PlayerR.id.subtitle_control_iv }
                     key(KeyEvent.KEYCODE_DPAD_CENTER)
                     await(scenario) { quickRow(it, 0)?.hasFocus() == true }
@@ -541,7 +541,7 @@ class PlayerPanelLayersInstrumentedTest {
     @Test fun subtitleQuickLongNamesStaySingleLineAndOnlyFocusedTextMoves() =
         withPlayback { scenario, controller, _ ->
             key(KeyEvent.KEYCODE_DPAD_DOWN)
-            repeat(4) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
+            repeat(3) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
             await(scenario) { it.currentFocus?.id == PlayerR.id.subtitle_control_iv }
             key(KeyEvent.KEYCODE_DPAD_CENTER)
             await(scenario) { quickRow(it, 0)?.hasFocus() == true }
@@ -808,13 +808,170 @@ class PlayerPanelLayersInstrumentedTest {
         assertEquals(1f, button.alpha, 0f)
     }
 
+    @Test fun remoteBottomPlayStateDoesNotMasqueradeAsFocus() =
+        withPlayback { scenario, controller, _ ->
+            val fontTag = if (context.resources.configuration.fontScale > 1f) "large" else "normal"
+            key(KeyEvent.KEYCODE_DPAD_DOWN)
+            await(scenario) { it.currentFocus?.id == PlayerR.id.play_iv }
+            lateinit var focusedBackground: Bitmap
+            scenario.onActivity {
+                controller.stopFadeOut()
+                controlWrapper(it).stopProgress()
+                bottom(it).onProgressChanged(1_440_000, 582_000)
+                controller.getSubtitleController().setUserSubtitleVisible(true)
+                controller.onSubtitleTextOutput(MixedSubtitle.fromText("为什么那次衣服没被撞破啊？"))
+                val play = it.findViewById<android.widget.ImageView>(PlayerR.id.play_iv)
+                assertTrue(play.isSelected)
+                assertEquals(play.width, play.height)
+                assertEquals("暂停", play.contentDescription)
+                focusedBackground = drawBackground(play)
+            }
+            captureBottom(scenario, "playing-focused-$fontTag")
+            key(KeyEvent.KEYCODE_DPAD_CENTER)
+            await(scenario) { !player(it).isPlaying() }
+            scenario.onActivity {
+                controller.stopFadeOut()
+                val play = it.findViewById<View>(PlayerR.id.play_iv)
+                assertFalse(play.isSelected)
+                assertEquals("播放", play.contentDescription)
+                val paused = drawBackground(play)
+                assertTrue("Playback state must not change the focused surface", focusedBackground.sameAs(paused))
+                paused.recycle()
+                bottom(it).onProgressChanged(1_440_000, 582_000)
+                controller.getSubtitleController().setUserSubtitleVisible(true)
+                controller.onSubtitleTextOutput(MixedSubtitle.fromText("为什么那次衣服没被撞破啊？"))
+            }
+            captureBottom(scenario, "paused-focused-$fontTag")
+            repeat(3) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
+            await(scenario) { it.currentFocus?.id == PlayerR.id.subtitle_control_iv }
+            lateinit var idleBackground: Bitmap
+            scenario.onActivity {
+                val play = it.findViewById<android.widget.ImageView>(PlayerR.id.play_iv)
+                idleBackground = drawBackground(play)
+                assertFalse("Leaving play must remove the focus fill", focusedBackground.sameAs(idleBackground))
+                assertTrue(
+                    "Idle play must have a translucent surface",
+                    Color.alpha(idleBackground.getPixel(play.width / 2, play.height / 2)) < 100
+                )
+                val tint =
+                    requireNotNull(
+                        androidx.core.widget.ImageViewCompat
+                            .getImageTintList(play)
+                    )
+                assertEquals(Color.rgb(245, 245, 247), tint.getColorForState(play.drawableState, 0))
+            }
+            captureBottom(scenario, "paused-idle-$fontTag")
+            scenario.onActivity { player(it).start() }
+            await(scenario) { player(it).isPlaying() }
+            scenario.onActivity {
+                controller.stopFadeOut()
+                val play = it.findViewById<View>(PlayerR.id.play_iv)
+                assertTrue(play.isSelected)
+                val playing = drawBackground(play)
+                assertTrue("Playback must not leave a selected white circle", idleBackground.sameAs(playing))
+                playing.recycle()
+                controlWrapper(it).stopProgress()
+                bottom(it).onProgressChanged(1_440_000, 582_000)
+            }
+            captureBottom(scenario, "playing-idle-$fontTag")
+            key(KeyEvent.KEYCODE_DPAD_CENTER)
+            await(scenario) { panel(controller).hasFocus() }
+            scenario.onActivity {
+                val surface = drawBackground(it.findViewById(PlayerR.id.play_iv))
+                assertTrue("Opening a panel must not highlight play", idleBackground.sameAs(surface))
+                surface.recycle()
+            }
+            key(KeyEvent.KEYCODE_BACK)
+            await(scenario) { it.currentFocus?.id == PlayerR.id.subtitle_control_iv }
+            repeat(3) { key(KeyEvent.KEYCODE_DPAD_LEFT) }
+            await(scenario) { it.currentFocus?.id == PlayerR.id.play_iv }
+            instrumentation.sendKeySync(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER))
+            instrumentation.waitForIdleSync()
+            scenario.onActivity {
+                val play = it.findViewById<View>(PlayerR.id.play_iv)
+                assertTrue(play.isPressed)
+                val pressed = drawBackground(play)
+                assertFalse("Pressing must give transient feedback", focusedBackground.sameAs(pressed))
+                pressed.recycle()
+            }
+            screenshot("play-pressed-$fontTag", "player-bottom-open", 120)
+            instrumentation.sendKeySync(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER))
+            await(scenario) { !player(it).isPlaying() }
+            scenario.onActivity {
+                val play = it.findViewById<View>(PlayerR.id.play_iv)
+                assertFalse(play.isPressed)
+                val released = drawBackground(play)
+                assertTrue(focusedBackground.sameAs(released))
+                released.recycle()
+                focusedBackground.recycle()
+                idleBackground.recycle()
+            }
+        }
+
+    private fun drawBackground(view: View): Bitmap =
+        Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also {
+            view.background.draw(Canvas(it))
+        }
+
+    @Test fun remoteBottomHiddenSeekingAndFocusRestorationRemainAvailable() =
+        withPlayback { scenario, controller, _ ->
+            key(KeyEvent.KEYCODE_DPAD_DOWN)
+            await(scenario) { it.currentFocus?.id == PlayerR.id.play_iv }
+            key(KeyEvent.KEYCODE_DPAD_CENTER)
+            await(scenario) { !player(it).isPlaying() }
+            scenario.onActivity { player(it).seekTo(30_000) }
+            await(scenario) { kotlin.math.abs(player(it).getCurrentPosition() - 30_000) < 1000 }
+            repeat(3) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
+            await(scenario) { it.currentFocus?.id == PlayerR.id.subtitle_control_iv }
+            scenario.onActivity { assertTrue(kotlin.math.abs(player(it).getCurrentPosition() - 30_000) < 1000) }
+            key(KeyEvent.KEYCODE_BACK)
+            key(KeyEvent.KEYCODE_DPAD_RIGHT)
+            await(scenario) { kotlin.math.abs(player(it).getCurrentPosition() - 40_000) < 1000 }
+            key(KeyEvent.KEYCODE_DPAD_LEFT)
+            key(KeyEvent.KEYCODE_DPAD_LEFT)
+            await(scenario) { kotlin.math.abs(player(it).getCurrentPosition() - 20_000) < 1000 }
+            key(KeyEvent.KEYCODE_DPAD_DOWN)
+            await(scenario) { it.currentFocus?.id == PlayerR.id.subtitle_control_iv }
+            scenario.onActivity { controller.stopFadeOut() }
+        }
+
+    @Test fun remoteBottomKeepsBufferingAndErrorExitReachable() =
+        withPlayback { scenario, controller, _ ->
+            key(KeyEvent.KEYCODE_DPAD_DOWN)
+            await(scenario) { it.currentFocus?.id == PlayerR.id.play_iv }
+            key(KeyEvent.KEYCODE_DPAD_CENTER)
+            scenario.onActivity {
+                controller.stopFadeOut()
+                controller.setPlayState(com.xyoye.data_component.enums.PlayState.STATE_BUFFERING_PAUSED)
+            }
+            await(scenario) { it.findViewById<View>(PlayerR.id.loading_panel).isShown }
+            key(KeyEvent.KEYCODE_DPAD_RIGHT)
+            await(scenario) { it.currentFocus?.id == PlayerR.id.iv_next_source }
+            captureBottom(scenario, "buffering")
+            scenario.onActivity { controller.setPlayState(com.xyoye.data_component.enums.PlayState.STATE_PAUSED) }
+            await(scenario) { !it.findViewById<View>(PlayerR.id.loading_panel).isShown }
+            scenario.onActivity { controller.setPlayState(com.xyoye.data_component.enums.PlayState.STATE_ERROR) }
+            instrumentation.waitForIdleSync()
+            key(KeyEvent.KEYCODE_DPAD_DOWN)
+            screenshot("error-exit", "player-bottom-open")
+            val exit =
+                requireNotNull(instrumentation.uiAutomation.rootInActiveWindow)
+                    .findAccessibilityNodeInfosByText("退出播放")
+                    .single()
+            assertTrue("Playback failure must keep a visible remote exit", exit.isVisibleToUser && exit.isFocused)
+            key(KeyEvent.KEYCODE_DPAD_CENTER)
+            val deadline = SystemClock.uptimeMillis() + 6000
+            while (scenario.state != androidx.lifecycle.Lifecycle.State.DESTROYED && SystemClock.uptimeMillis() < deadline) {
+                SystemClock.sleep(30)
+            }
+            assertEquals(androidx.lifecycle.Lifecycle.State.DESTROYED, scenario.state)
+        }
+
     @Test fun openBottomBarRetainsEveryActionAndRemotePanelReturn() =
         withPlayback { scenario, controller, background ->
             val allActions =
                 listOf(
-                    PlayerR.id.rewind,
                     PlayerR.id.play_iv,
-                    PlayerR.id.forward,
                     PlayerR.id.iv_previous_source,
                     PlayerR.id.iv_next_source,
                     PlayerR.id.video_list_iv,
@@ -836,7 +993,7 @@ class PlayerPanelLayersInstrumentedTest {
             }
             captureBottom(scenario, "first")
             key(KeyEvent.KEYCODE_DPAD_LEFT)
-            await(scenario) { it.currentFocus?.id == PlayerR.id.rewind }
+            await(scenario) { it.currentFocus?.id == PlayerR.id.play_iv }
             for (id in allActions.drop(1).filter { it != PlayerR.id.iv_previous_source }) {
                 key(KeyEvent.KEYCODE_DPAD_RIGHT)
                 await(scenario) { it.currentFocus?.id == id }
@@ -874,7 +1031,7 @@ class PlayerPanelLayersInstrumentedTest {
                 bottom(it).onProgressChanged(1_440_000, 582_000)
             }
             repeat(10) { key(KeyEvent.KEYCODE_DPAD_LEFT) }
-            await(scenario) { it.currentFocus?.id == PlayerR.id.rewind }
+            await(scenario) { it.currentFocus?.id == PlayerR.id.play_iv }
             for (id in allActions) {
                 await(scenario) { it.currentFocus?.id == id }
                 scenario.onActivity { activity ->
@@ -884,6 +1041,10 @@ class PlayerPanelLayersInstrumentedTest {
                     for (action in allActions) {
                         val view = activity.findViewById<View>(action)
                         val rect = bounds(view)
+                        if (action in allActions.take(3)) {
+                            assertEquals("Transport focus must be circular", view.width, view.height)
+                            assertEquals(activity.findViewById<View>(PlayerR.id.play_iv).width, view.width)
+                        }
                         assertTrue(view.isShown && view.isEnabled && view.isFocusable)
                         assertTrue("Timeline must remain above all actions", seek.bottom < rect.top)
                         assertFalse("Actions must preserve the accepted subtitle area", Rect.intersects(rect, reservedSubtitle))
@@ -892,7 +1053,7 @@ class PlayerPanelLayersInstrumentedTest {
                         assertTrue("Actions must not be clipped", visible.width() >= rect.width() && visible.height() >= rect.height())
                     }
                     val caption = activity.findViewById<TextView>(PlayerR.id.transport_focus_label)
-                    if (id in allActions.take(5)) {
+                    if (id in allActions.take(3)) {
                         assertTrue(caption.isShown)
                         assertEquals(activity.currentFocus?.contentDescription, caption.text.toString())
                         assertTrue(bounds(caption).bottom <= controller.height)
@@ -900,7 +1061,15 @@ class PlayerPanelLayersInstrumentedTest {
                         assertFalse(caption.isShown)
                     }
                 }
-                if (id in listOf(PlayerR.id.play_iv, PlayerR.id.forward, PlayerR.id.video_list_iv, PlayerR.id.subtitle_control_iv)) {
+                if (id in
+                    listOf(
+                        PlayerR.id.play_iv,
+                        PlayerR.id.iv_previous_source,
+                        PlayerR.id.iv_next_source,
+                        PlayerR.id.video_list_iv,
+                        PlayerR.id.subtitle_control_iv
+                    )
+                ) {
                     captureBottom(scenario, "middle-${context.resources.getResourceEntryName(id)}")
                 }
                 if (id != allActions.last()) key(KeyEvent.KEYCODE_DPAD_RIGHT)
@@ -920,6 +1089,10 @@ class PlayerPanelLayersInstrumentedTest {
                 assertFalse(next.isFocusable)
             }
             captureBottom(scenario, "last")
+            key(KeyEvent.KEYCODE_DPAD_LEFT)
+            await(scenario) { it.currentFocus?.id == PlayerR.id.iv_previous_source }
+            key(KeyEvent.KEYCODE_DPAD_CENTER)
+            await(scenario, 20000) { player(it).getVideoSource().getGroupIndex() == 1 && player(it).isPlaying() }
             key(KeyEvent.KEYCODE_BACK)
             key(KeyEvent.KEYCODE_BACK)
             key(KeyEvent.KEYCODE_BACK)
@@ -939,7 +1112,7 @@ class PlayerPanelLayersInstrumentedTest {
             }
             captureBottom(scenario, "single")
             key(KeyEvent.KEYCODE_DPAD_RIGHT)
-            await(scenario) { it.currentFocus?.id == PlayerR.id.forward }
+            await(scenario) { it.currentFocus?.id == PlayerR.id.subtitle_control_iv }
             lateinit var original: ControlWrapper
             scenario.onActivity {
                 val bottom = bottom(it)
@@ -957,13 +1130,12 @@ class PlayerPanelLayersInstrumentedTest {
                 bottom.onProgressChanged(120_000, 10_000)
             }
             try {
-                await(scenario) { it.currentFocus?.id == PlayerR.id.play_iv }
+                await(scenario) { it.currentFocus?.id == PlayerR.id.subtitle_control_iv }
                 scenario.onActivity {
-                    for (id in listOf(PlayerR.id.rewind, PlayerR.id.forward)) {
-                        assertFalse(it.findViewById<View>(id).isEnabled)
-                        assertFalse(it.findViewById<View>(id).isFocusable)
-                    }
+                    assertFalse(it.findViewById<View>(PlayerR.id.play_seek_bar).isEnabled)
                 }
+                key(KeyEvent.KEYCODE_DPAD_LEFT)
+                await(scenario) { it.currentFocus?.id == PlayerR.id.play_iv }
                 key(KeyEvent.KEYCODE_DPAD_RIGHT)
                 await(scenario) { it.currentFocus?.id == PlayerR.id.subtitle_control_iv }
                 captureBottom(scenario, "unseekable")
@@ -1015,7 +1187,7 @@ class PlayerPanelLayersInstrumentedTest {
                 }
                 captureBottom(scenario, "$name-$fontTag")
             }
-            repeat(3) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
+            repeat(2) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
             await(scenario) { it.currentFocus?.id == PlayerR.id.video_list_iv }
             captureBottom(scenario, "picker-$fontTag")
             key(KeyEvent.KEYCODE_DPAD_RIGHT)
@@ -1079,6 +1251,8 @@ class PlayerPanelLayersInstrumentedTest {
                 PlayerR.id.play_seek_bar,
                 PlayerR.id.transport_tray,
                 PlayerR.id.play_iv,
+                PlayerR.id.iv_previous_source,
+                PlayerR.id.iv_next_source,
                 PlayerR.id.video_list_iv,
                 PlayerR.id.subtitle_control_iv,
                 PlayerR.id.audio_control,
@@ -1230,7 +1404,7 @@ class PlayerPanelLayersInstrumentedTest {
     @Test fun stackChangesKeepOneDimLayerAndClearItForOtherPanelFormsAndRelease() =
         withPlayback { scenario, controller, _ ->
             key(KeyEvent.KEYCODE_DPAD_DOWN)
-            repeat(4) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
+            repeat(3) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
             await(scenario) { it.currentFocus?.id == PlayerR.id.subtitle_control_iv }
             var undimmedLeft = 0
             var undimmedRight = 0
@@ -1324,7 +1498,7 @@ class PlayerPanelLayersInstrumentedTest {
         for (kernel in listOf(PlayerType.TYPE_EXO_PLAYER, PlayerType.TYPE_MPV_PLAYER)) {
             withPlayback(kernel, false) { scenario, controller, _ ->
                 key(KeyEvent.KEYCODE_DPAD_DOWN)
-                repeat(4) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
+                repeat(3) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
                 await(scenario) { it.currentFocus?.id == PlayerR.id.subtitle_control_iv }
                 key(KeyEvent.KEYCODE_MENU)
                 await(scenario) {

@@ -280,7 +280,6 @@ class UiPolishInstrumentedTest {
                             key(KeyEvent.KEYCODE_DPAD_DOWN)
                             scenario.onActivity { assertEquals(PlayerR.id.play_iv, it.currentFocus?.id) }
                             key(KeyEvent.KEYCODE_DPAD_RIGHT)
-                            key(KeyEvent.KEYCODE_DPAD_RIGHT)
                             scenario.onActivity { assertEquals(PlayerR.id.iv_next_source, it.currentFocus?.id) }
                             key(KeyEvent.KEYCODE_DPAD_RIGHT)
                             key(KeyEvent.KEYCODE_DPAD_CENTER)

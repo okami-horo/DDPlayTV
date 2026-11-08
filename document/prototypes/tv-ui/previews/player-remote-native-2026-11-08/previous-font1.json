@@ -1,0 +1,116 @@
+{
+  "density": 1.5,
+  "fontScale": 1,
+  "geometry": [
+    {
+      "id": "current_position_tv",
+      "bounds": [
+        60,
+        634,
+        1289,
+        658
+      ],
+      "focused": false,
+      "visible": true
+    },
+    {
+      "id": "play_seek_bar",
+      "bounds": [
+        60,
+        657,
+        1380,
+        687
+      ],
+      "focused": false,
+      "visible": true
+    },
+    {
+      "id": "transport_tray",
+      "bounds": [
+        60,
+        697,
+        366,
+        763
+      ],
+      "focused": true,
+      "visible": true
+    },
+    {
+      "id": "play_iv",
+      "bounds": [
+        60,
+        701,
+        118,
+        759
+      ],
+      "focused": false,
+      "visible": true
+    },
+    {
+      "id": "iv_previous_source",
+      "bounds": [
+        140,
+        699,
+        198,
+        757
+      ],
+      "focused": true,
+      "visible": true
+    },
+    {
+      "id": "iv_next_source",
+      "bounds": [
+        208,
+        701,
+        266,
+        759
+      ],
+      "focused": false,
+      "visible": true
+    },
+    {
+      "id": "video_list_iv",
+      "bounds": [
+        276,
+        705,
+        366,
+        755
+      ],
+      "focused": false,
+      "visible": true
+    },
+    {
+      "id": "subtitle_control_iv",
+      "bounds": [
+        1158,
+        701,
+        1216,
+        759
+      ],
+      "focused": false,
+      "visible": true
+    },
+    {
+      "id": "audio_control",
+      "bounds": [
+        1240,
+        701,
+        1298,
+        759
+      ],
+      "focused": false,
+      "visible": true
+    },
+    {
+      "id": "danmu_control_iv",
+      "bounds": [
+        1322,
+        701,
+        1380,
+        759
+      ],
+      "focused": false,
+      "visible": true
+    }
+  ]
+}

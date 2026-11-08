@@ -6,12 +6,14 @@ import android.graphics.Rect
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.SeekBar.OnSeekBarChangeListener
 import androidx.core.view.ViewCompat
 import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.databinding.DataBindingUtil
 import com.xyoye.common_component.focus.applyDpadFocusable
 import com.xyoye.common_component.focus.requestDefaultFocus
@@ -55,6 +57,16 @@ class PlayerBottomView(
         )
 
     init {
+        if (resources.configuration.fontScale >= 1.3f) {
+            viewBinding.videoListIv.updateLayoutParams {
+                width = resources.getDimensionPixelSize(R.dimen.cinema_bottom_picker_width_large)
+            }
+            listOf(viewBinding.audioControl, viewBinding.danmuControlIv).forEach { control ->
+                (control.parent as View).updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    marginStart = resources.getDimensionPixelSize(R.dimen.cinema_bottom_track_gap_large)
+                }
+            }
+        }
 
         viewBinding.playIv.setOnClickListener {
             if (!controlsInputEnabled) return@setOnClickListener
@@ -71,8 +83,6 @@ class PlayerBottomView(
         viewBinding.audioControl.setOnClickListener {
             if (controlsInputEnabled) mControlWrapper.showSettingView(SettingViewType.TRACKS, TrackType.AUDIO)
         }
-        viewBinding.rewind.setOnClickListener { seekBy(-15_000L) }
-        viewBinding.forward.setOnClickListener { seekBy(15_000L) }
 
         viewBinding.ivNextSource.setOnClickListener {
             if (!controlsInputEnabled) return@setOnClickListener
@@ -102,9 +112,7 @@ class PlayerBottomView(
 
         viewBinding.playSeekBar.setOnSeekBarChangeListener(this)
         listOf(
-            viewBinding.rewind,
             viewBinding.playIv,
-            viewBinding.forward,
             viewBinding.ivPreviousSource,
             viewBinding.ivNextSource,
             viewBinding.videoListIv,
@@ -121,12 +129,6 @@ class PlayerBottomView(
         }
         updateFocusNavigation()
         updateControlsInteractiveState(false)
-    }
-
-    private fun seekBy(offsetMs: Long) {
-        if (!controlsInputEnabled || !mControlWrapper.isUserSeekAllowed()) return
-        actionHandler?.invoke(PlayerAction.SeekBy(offsetMs))
-            ?: mControlWrapper.seekTo((mControlWrapper.getCurrentPosition() + offsetMs).coerceIn(0L, mControlWrapper.getDuration()))
     }
 
     override fun attach(controlWrapper: ControlWrapper) {
@@ -231,14 +233,12 @@ class PlayerBottomView(
         }
         viewBinding.playIv.contentDescription = if (viewBinding.playIv.isSelected) "暂停" else "播放"
         if (viewBinding.playIv.hasFocus()) updateTransportFocusCaption(viewBinding.playIv)
-        updateSeekActions()
     }
 
     override fun onProgressChanged(
         duration: Long,
         position: Long
     ) {
-        updateSeekActions()
         if (mControlWrapper.isLive()) {
             mIsDragging = false
             viewBinding.playSeekBar.isEnabled = false
@@ -355,27 +355,12 @@ class PlayerBottomView(
         }
     }
 
-    private fun updateSeekActions() {
-        if (!this::mControlWrapper.isInitialized) return
-        val allowed = mControlWrapper.isUserSeekAllowed() && !mControlWrapper.isLive() && mControlWrapper.getDuration() > 0
-        val lostFocus = !allowed && (viewBinding.rewind.hasFocus() || viewBinding.forward.hasFocus())
-        listOf(viewBinding.rewind, viewBinding.forward).forEach {
-            it.isEnabled = allowed
-            it.alpha = if (allowed) 1f else 0.3f
-            it.applyDpadFocusable(controlsInputEnabled && allowed, clickable = controlsInputEnabled && allowed)
-        }
-        updateFocusNavigation()
-        if (lostFocus) viewBinding.playIv.requestDefaultFocus()
-    }
-
     private fun updateControlsInteractiveState(enabled: Boolean) {
         controlsInputEnabled = enabled
         val inTouchMode = isInTouchMode
         val focusables =
             listOf(
                 viewBinding.playIv,
-                viewBinding.rewind,
-                viewBinding.forward,
                 viewBinding.audioControl,
                 viewBinding.ivPreviousSource,
                 viewBinding.ivNextSource,
@@ -409,16 +394,13 @@ class PlayerBottomView(
         if (!subtitleReady && viewBinding.subtitleControlIv.hasFocus() && !inTouchMode) {
             viewBinding.playIv.requestDefaultFocus()
         }
-        updateSeekActions()
         updateFocusNavigation()
     }
 
     private fun updateFocusNavigation() {
         val focusables =
             listOf(
-                viewBinding.rewind,
                 viewBinding.playIv,
-                viewBinding.forward,
                 viewBinding.ivPreviousSource,
                 viewBinding.ivNextSource,
                 viewBinding.videoListIv,
@@ -464,7 +446,7 @@ class PlayerBottomView(
 
     private fun updateTransportFocusCaption(control: View?) {
         val show =
-            control != null && control.id in listOf(R.id.rewind, R.id.play_iv, R.id.forward, R.id.iv_previous_source, R.id.iv_next_source)
+            control != null && control.id in listOf(R.id.play_iv, R.id.iv_previous_source, R.id.iv_next_source)
         viewBinding.transportFocusLabel.isVisible = show
         if (!show || control == null) return
         viewBinding.transportFocusLabel.text = control.contentDescription

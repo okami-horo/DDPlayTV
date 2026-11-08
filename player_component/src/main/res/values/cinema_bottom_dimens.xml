@@ -1,0 +1,4 @@
+<resources>
+    <dimen name="cinema_bottom_picker_width_large">76dp</dimen>
+    <dimen name="cinema_bottom_track_gap_large">25.333dp</dimen>
+</resources>

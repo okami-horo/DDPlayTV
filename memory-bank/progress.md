@@ -1,5 +1,9 @@
 # Progress
 
+## Seven-action Player Bottom Bar (2026-11-08)
+
+Implemented the user-confirmed B design in isolated `codex/player-bottom-simplification` at `92c2a8d1`: no screen seek buttons, focus-only play highlighting, circular previous/next, and matching large-font spacing. [The ledger](../docs/superpowers/plans/2026-11-08-player-remote-simplification.md) owns build/JVM/lint/governance, 16 distinct emulator regressions, three final large-font cases, 28 matching control rectangles, inspected images and final-package DPAD smoke. Physical-TV/user acceptance is pending; no commit, merge or TV deployment occurred.
+
 ## Atlas and Batched Subtitle Rendering (2026-11-05)
 
 Completed the user-requested Atlas task against `ba9d6d045` plus this working tree. Ordered bounded pages and per-vertex colors reduce texture binds/draws while preserving legacy fallback, composition, timing, fonts and state/Surface recovery. The [implementation ledger](../docs/superpowers/plans/2026-11-04-media3-subtitle-hardening.md#atlas-rendering-implementation-2026-11-05) owns the pinned Plezy reference mapping, GLES 2/3 pixel equivalence, same-emulator CPU gains and increased texture/upload area. Final verification: `BUILD SUCCESSFUL in 7m 39s`, 536 JVM tests (534 passed, two existing skips), root Debug lint/scoped Kotlin/governance, 37 player plus six app device tests, repeated resource/release cycles and actually inspected final-package DPAD smoke. Physical-TV performance, high-FPS/4K improvement and the original 115-video acceptance remain unmeasured/unresolved. No version bump, Release packaging or TV access occurred; task emulator 5576/private adb 5095 were closed with zero owned processes/listeners. Precise presentation, worker splitting, prewarm and compressed-error recovery remain unimplemented.
