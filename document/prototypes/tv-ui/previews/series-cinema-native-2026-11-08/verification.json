@@ -1,0 +1,727 @@
+{
+  "date": "2026-11-08",
+  "baseline": "20c14c17",
+  "scope": "Native A; task-owned API 34 emulator, 1440x810, 240dpi. No physical-TV acceptance.",
+  "prototype": "series-detail-prototype.html?review=cinema&variant=hero",
+  "build": "verified-build.log: BUILD SUCCESSFUL in 33s",
+  "jvm": {
+    "total": 568,
+    "passed": 566,
+    "skipped": 2,
+    "failed": 0
+  },
+  "instrumentation": {
+    "distinctPassingCases": 24,
+    "fullSuite": "22/23 initially; loading focus fixed and retested",
+    "normalFollowup": "8/8",
+    "finalNormal": "10/10",
+    "font130": "6/6; exact Web long-title fixture also passed"
+  },
+  "geometry": {
+    "normal": {
+      "density": 1.5,
+      "fontScale": 1,
+      "titleTextSize": 41,
+      "titleLineHeight": 54,
+      "scrollY": 0,
+      "title": [
+        60,
+        136,
+        760,
+        108
+      ],
+      "hero": [
+        0,
+        82,
+        1440,
+        400
+      ],
+      "scrim": [
+        0,
+        0,
+        1440,
+        670
+      ],
+      "posterFrame": [
+        0,
+        82,
+        0,
+        0
+      ],
+      "poster": [
+        0,
+        82,
+        0,
+        0
+      ],
+      "resume": [
+        54,
+        363,
+        213,
+        66
+      ],
+      "shelfTitle": [
+        60,
+        498,
+        48,
+        35
+      ],
+      "image-0": [
+        60,
+        559,
+        300,
+        169
+      ],
+      "image-1": [
+        382,
+        559,
+        300,
+        169
+      ],
+      "image-2": [
+        704,
+        559,
+        300,
+        169
+      ],
+      "image-3": [
+        1026,
+        559,
+        300,
+        169
+      ],
+      "image-4": [
+        1348,
+        559,
+        300,
+        169
+      ],
+      "posterLoaded": false,
+      "posterVisible": false
+    },
+    "first-card": {
+      "density": 1.5,
+      "fontScale": 1,
+      "titleTextSize": 41,
+      "titleLineHeight": 54,
+      "scrollY": 0,
+      "title": [
+        60,
+        136,
+        760,
+        108
+      ],
+      "hero": [
+        0,
+        82,
+        1440,
+        400
+      ],
+      "scrim": [
+        0,
+        0,
+        1440,
+        670
+      ],
+      "posterFrame": [
+        0,
+        82,
+        0,
+        0
+      ],
+      "poster": [
+        0,
+        82,
+        0,
+        0
+      ],
+      "resume": [
+        54,
+        363,
+        213,
+        66
+      ],
+      "shelfTitle": [
+        60,
+        498,
+        48,
+        35
+      ],
+      "image-0": [
+        60,
+        559,
+        300,
+        169
+      ],
+      "image-1": [
+        382,
+        559,
+        300,
+        169
+      ],
+      "image-2": [
+        704,
+        559,
+        300,
+        169
+      ],
+      "image-3": [
+        1026,
+        559,
+        300,
+        169
+      ],
+      "image-4": [
+        1348,
+        559,
+        300,
+        169
+      ],
+      "posterLoaded": false,
+      "posterVisible": false
+    },
+    "seasons": {
+      "density": 1.5,
+      "fontScale": 1,
+      "titleTextSize": 41,
+      "titleLineHeight": 54,
+      "scrollY": 0,
+      "title": [
+        60,
+        136,
+        760,
+        108
+      ],
+      "hero": [
+        0,
+        82,
+        1440,
+        400
+      ],
+      "scrim": [
+        0,
+        0,
+        1440,
+        670
+      ],
+      "posterFrame": [
+        0,
+        82,
+        0,
+        0
+      ],
+      "poster": [
+        0,
+        82,
+        0,
+        0
+      ],
+      "resume": [
+        54,
+        363,
+        213,
+        66
+      ],
+      "shelfTitle": [
+        60,
+        505,
+        48,
+        35
+      ],
+      "image-0": [
+        60,
+        573,
+        300,
+        169
+      ],
+      "image-1": [
+        382,
+        573,
+        300,
+        169
+      ],
+      "image-2": [
+        704,
+        573,
+        300,
+        169
+      ],
+      "image-3": [
+        1026,
+        573,
+        300,
+        169
+      ],
+      "image-4": [
+        1348,
+        573,
+        300,
+        169
+      ],
+      "posterLoaded": false,
+      "posterVisible": false
+    },
+    "artwork-poster": {
+      "density": 1.5,
+      "fontScale": 1,
+      "titleTextSize": 41,
+      "titleLineHeight": 54,
+      "scrollY": 0,
+      "title": [
+        60,
+        136,
+        760,
+        108
+      ],
+      "hero": [
+        0,
+        82,
+        1440,
+        400
+      ],
+      "scrim": [
+        0,
+        0,
+        1440,
+        670
+      ],
+      "posterFrame": [
+        1144,
+        95,
+        194,
+        291
+      ],
+      "poster": [
+        1144,
+        95,
+        194,
+        291
+      ],
+      "resume": [
+        54,
+        363,
+        213,
+        66
+      ],
+      "shelfTitle": [
+        60,
+        498,
+        48,
+        35
+      ],
+      "image-0": [
+        60,
+        559,
+        300,
+        169
+      ],
+      "image-1": [
+        382,
+        559,
+        300,
+        169
+      ],
+      "image-2": [
+        704,
+        559,
+        300,
+        169
+      ],
+      "image-3": [
+        1026,
+        559,
+        300,
+        169
+      ],
+      "image-4": [
+        1348,
+        559,
+        300,
+        169
+      ],
+      "posterLoaded": true,
+      "posterVisible": true
+    },
+    "empty": {
+      "density": 1.5,
+      "fontScale": 1,
+      "titleTextSize": 41,
+      "titleLineHeight": 54,
+      "scrollY": 0,
+      "title": [
+        60,
+        136,
+        760,
+        108
+      ],
+      "hero": [
+        0,
+        82,
+        1440,
+        400
+      ],
+      "scrim": [
+        0,
+        0,
+        1440,
+        670
+      ],
+      "posterFrame": [
+        0,
+        82,
+        0,
+        0
+      ],
+      "poster": [
+        0,
+        82,
+        0,
+        0
+      ],
+      "resume": [
+        54,
+        363,
+        151,
+        66
+      ],
+      "shelfTitle": [
+        60,
+        498,
+        48,
+        35
+      ],
+      "posterLoaded": false,
+      "posterVisible": false
+    },
+    "long-title": {
+      "density": 1.5,
+      "fontScale": 1,
+      "titleTextSize": 41,
+      "titleLineHeight": 54,
+      "scrollY": 0,
+      "title": [
+        60,
+        136,
+        760,
+        162
+      ],
+      "hero": [
+        0,
+        82,
+        1440,
+        442
+      ],
+      "scrim": [
+        0,
+        0,
+        1440,
+        670
+      ],
+      "posterFrame": [
+        0,
+        82,
+        0,
+        0
+      ],
+      "poster": [
+        0,
+        82,
+        0,
+        0
+      ],
+      "resume": [
+        54,
+        417,
+        213,
+        66
+      ],
+      "shelfTitle": [
+        60,
+        540,
+        48,
+        35
+      ],
+      "image-0": [
+        60,
+        601,
+        300,
+        169
+      ],
+      "image-1": [
+        382,
+        601,
+        300,
+        169
+      ],
+      "image-2": [
+        704,
+        601,
+        300,
+        169
+      ],
+      "image-3": [
+        1026,
+        601,
+        300,
+        169
+      ],
+      "image-4": [
+        1348,
+        601,
+        300,
+        169
+      ],
+      "posterLoaded": false,
+      "posterVisible": false
+    },
+    "long-title-episodes": {
+      "density": 1.5,
+      "fontScale": 1,
+      "titleTextSize": 41,
+      "titleLineHeight": 54,
+      "scrollY": 23,
+      "title": [
+        60,
+        113,
+        760,
+        162
+      ],
+      "hero": [
+        0,
+        59,
+        1440,
+        442
+      ],
+      "scrim": [
+        0,
+        -23,
+        1440,
+        670
+      ],
+      "posterFrame": [
+        0,
+        59,
+        0,
+        0
+      ],
+      "poster": [
+        0,
+        59,
+        0,
+        0
+      ],
+      "resume": [
+        54,
+        394,
+        213,
+        66
+      ],
+      "shelfTitle": [
+        60,
+        517,
+        48,
+        35
+      ],
+      "image-0": [
+        60,
+        578,
+        300,
+        169
+      ],
+      "image-1": [
+        382,
+        578,
+        300,
+        169
+      ],
+      "image-2": [
+        704,
+        578,
+        300,
+        169
+      ],
+      "image-3": [
+        1026,
+        578,
+        300,
+        169
+      ],
+      "image-4": [
+        1348,
+        578,
+        300,
+        169
+      ],
+      "posterLoaded": false,
+      "posterVisible": false
+    },
+    "font130-long-title": {
+      "density": 1.5,
+      "fontScale": 1.3,
+      "titleTextSize": 43,
+      "titleLineHeight": 54,
+      "scrollY": 0,
+      "title": [
+        60,
+        143,
+        760,
+        164
+      ],
+      "hero": [
+        0,
+        82,
+        1440,
+        476
+      ],
+      "scrim": [
+        0,
+        0,
+        1440,
+        670
+      ],
+      "posterFrame": [
+        0,
+        82,
+        0,
+        0
+      ],
+      "poster": [
+        0,
+        82,
+        0,
+        0
+      ],
+      "resume": [
+        54,
+        444,
+        252,
+        66
+      ],
+      "shelfTitle": [
+        60,
+        570,
+        60,
+        44
+      ],
+      "image-0": [
+        60,
+        636,
+        300,
+        169
+      ],
+      "image-1": [
+        382,
+        636,
+        300,
+        169
+      ],
+      "image-2": [
+        704,
+        636,
+        300,
+        169
+      ],
+      "image-3": [
+        1026,
+        636,
+        300,
+        169
+      ],
+      "image-4": [
+        1348,
+        636,
+        300,
+        169
+      ],
+      "posterLoaded": false,
+      "posterVisible": false
+    },
+    "font130-long-title-episodes": {
+      "density": 1.5,
+      "fontScale": 1.3,
+      "titleTextSize": 43,
+      "titleLineHeight": 54,
+      "scrollY": 72,
+      "title": [
+        60,
+        71,
+        760,
+        164
+      ],
+      "hero": [
+        0,
+        10,
+        1440,
+        476
+      ],
+      "scrim": [
+        0,
+        -72,
+        1440,
+        670
+      ],
+      "posterFrame": [
+        0,
+        10,
+        0,
+        0
+      ],
+      "poster": [
+        0,
+        10,
+        0,
+        0
+      ],
+      "resume": [
+        54,
+        372,
+        252,
+        66
+      ],
+      "shelfTitle": [
+        60,
+        498,
+        60,
+        44
+      ],
+      "image-0": [
+        60,
+        564,
+        300,
+        169
+      ],
+      "image-1": [
+        382,
+        564,
+        300,
+        169
+      ],
+      "image-2": [
+        704,
+        564,
+        300,
+        169
+      ],
+      "image-3": [
+        1026,
+        564,
+        300,
+        169
+      ],
+      "image-4": [
+        1348,
+        564,
+        300,
+        169
+      ],
+      "posterLoaded": false,
+      "posterVisible": false
+    }
+  },
+  "notes": [
+    "Same poster, stills and metadata fixtures; comparison backdrop composites the prototype portrait crop and image mask. No fixture is packaged in production.",
+    "At fontScale 1.3 Android 14 measures the 27.333sp title as 43px / 54px line height. Web uses 53.3px / 70.356px. Native retains system nonlinear font scaling; full titles and actions remain reachable.",
+    "Native source text uses actual season/source labels; metadata type is inline. Native synopsis and management use existing dialogs/routes."
+  ],
+  "apkSha256": "b57d3f474861863fef2fe459d9f4feb556b286ab867197edf8906cec4056ca6c"
+}

@@ -9,6 +9,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
+import coil.dispose
 import coil.load
 import com.alibaba.android.arouter.facade.annotation.Route
 import com.alibaba.android.arouter.launcher.ARouter
@@ -28,6 +29,7 @@ import com.xyoye.data_component.entity.MediaAsset
 import com.xyoye.local_component.BR
 import com.xyoye.local_component.R
 import com.xyoye.local_component.databinding.ActivityMetadataDetailBinding
+import com.xyoye.local_component.databinding.ItemMetadataEpisodeBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -54,6 +56,7 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
     private var playbackFailure: String? = null
     private var overviewTitle = "作品简介"
     private var overviewText = ""
+    private var artworkKey: Pair<String?, String?>? = null
     private val files =
         MetadataEpisodeAdapter { key ->
             val parts = key.split(':')
@@ -94,6 +97,9 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
     override fun getLayoutId() = R.layout.activity_metadata_detail
 
     override fun initView() {
+        dataBinding.detailScroll.isSmoothScrollingEnabled = false
+        dataBinding.detailScroll.isFocusable = false
+        dataBinding.detailScroll.isFocusableInTouchMode = false
         (dataBinding.root as android.view.ViewGroup).descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
         dataBinding.files.apply {
             layoutManager = horizontal()
@@ -105,12 +111,6 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
             adapter = files
             setFocusOutAllowed(false, false)
             setFocusOutSideAllowed(true, true)
-        }
-        if (android.os.Build.VERSION.SDK_INT >= 31) {
-            val radius = 22 * resources.displayMetrics.density
-            dataBinding.backdrop.setRenderEffect(
-                android.graphics.RenderEffect.createBlurEffect(radius, radius, android.graphics.Shader.TileMode.CLAMP)
-            )
         }
         dataBinding.resume.setOnClickListener {
             playbackFailure = null
@@ -265,19 +265,14 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                 overviewTitle = work?.title ?: "作品简介"
                 overviewText = work?.overview.orEmpty()
                 dataBinding.title.text = work?.title ?: "作品资料暂不可用"
-                dataBinding.posterFrame.isVisible = work != null
+                dataBinding.eyebrow.text = if (latest != null) "回到故事之中" else "即将开始的故事"
                 dataBinding.workMeta.isVisible = work != null
                 dataBinding.workMeta.text =
                     listOf(work?.releaseDate?.take(4).orEmpty(), work?.genres.orEmpty(), if (kind == "tv") "剧集" else "电影")
                         .filter { it.isNotBlank() }
                         .joinToString(" · ")
                 dataBinding.overview.text = work?.overview?.ifBlank { "暂无作品简介" } ?: "可以从媒体库检查来源与作品资料。"
-                dataBinding.backdrop.load(work?.backdrop ?: work?.poster)
-                dataBinding.poster.load(work?.poster) {
-                    placeholder(R.drawable.cinema_media_placeholder)
-                    fallback(R.drawable.cinema_media_placeholder)
-                    error(R.drawable.cinema_media_placeholder)
-                }
+                renderArtwork(work?.backdrop, work?.poster)
                 dataBinding.synopsis.isVisible = !work?.overview.isNullOrBlank()
                 dataBinding.synopsis.applyDpadFocusable(dataBinding.synopsis.isVisible)
                 dataBinding.correct.applyDpadFocusable(assets.isNotEmpty())
@@ -287,6 +282,9 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                 dataBinding.resume.isEnabled = canResume
                 dataBinding.resume.applyDpadFocusable(canResume)
                 dataBinding.resume.alpha = if (canResume) 1f else 0.45f
+                val progress = latest?.let { historyPercent(it.history) }
+                dataBinding.resumeProgress.isVisible = progress != null
+                dataBinding.resumeProgress.progress = progress ?: 0
                 dataBinding.resume.text =
                     when {
                         latest != null && kind == "tv" && latest.episodes.size == 1 -> "继续播放 · 第 ${latest.episodes.first().episodeNumber} 集"
@@ -331,7 +329,7 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                 dataBinding.seasons.children.forEach { it.isSelected = it.tag == season }
                 dataBinding.episodesTitle.text = if (kind == "movie") "影片文件" else "剧集"
                 dataBinding.episodeCount.text =
-                    if (kind == "movie") "${assets.size} 个版本" else "${grouped.keys.count { it.startsWith("episode:") }} 集"
+                    if (kind == "movie") "${assets.size} 个版本" else "${grouped.keys.count { it.startsWith("episode:") }} 集已入库"
                 dataBinding.hint.text = playbackFailure ?: if (links.groupBy { it.assetId }.any { it.value.size > 1 }) "合并集共享同一文件进度" else ""
                 dataBinding.hint.isVisible = dataBinding.hint.text.isNotEmpty()
                 val primary =
@@ -389,19 +387,27 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                 val seasonChanged = renderedSeason != season
                 renderedSeason = season
                 dataBinding.files.isVisible = cards.isNotEmpty()
+                dataBinding.loadingShelf.isVisible = false
                 dataBinding.emptyPanel.isVisible = cards.isEmpty()
                 dataBinding.detailStatus.text = if (work == null) "作品资料暂不可用，可从媒体库检查来源。" else "还没有发现这部作品的文件。"
                 dataBinding.browse.isVisible = cards.isEmpty()
+                sizeEpisodeShelf(cards)
                 dataBinding.seasons.children.forEach {
                     it.nextFocusUpId = primary.id
                     it.nextFocusDownId = if (cards.isNotEmpty()) R.id.files else R.id.browse
                 }
                 dataBinding.browse.nextFocusUpId = if (dataBinding.synopsis.isVisible) R.id.synopsis else R.id.browse
                 listOf(dataBinding.resume, dataBinding.synopsis, dataBinding.correct).forEach { action ->
-                    action.nextFocusDownId = if (cards.isNotEmpty()) R.id.files else R.id.browse
+                    val down =
+                        when {
+                            seasonNumbers.size > 1 -> up
+                            cards.isNotEmpty() -> dataBinding.files
+                            else -> dataBinding.browse
+                        }
+                    action.nextFocusDownId = down.id
                     action.setOnKeyListener { _, code, event ->
-                        if (code == KeyEvent.KEYCODE_DPAD_DOWN && event.action == KeyEvent.ACTION_DOWN && cards.isNotEmpty()) {
-                            dataBinding.files.requestFocus()
+                        if (code == KeyEvent.KEYCODE_DPAD_DOWN && event.action == KeyEvent.ACTION_DOWN) {
+                            down.requestFocus()
                             true
                         } else {
                             false
@@ -460,6 +466,69 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
             }
     }
 
+    private fun sizeEpisodeShelf(cards: List<MetadataEpisodeCard>) {
+        if (cards.isEmpty()) return
+        // DpadRecyclerView needs an explicit cross-axis size inside the scrolling page.
+        val sample = ItemMetadataEpisodeBinding.inflate(layoutInflater, dataBinding.files, false)
+        val width = View.MeasureSpec.makeMeasureSpec(sample.root.layoutParams.width, View.MeasureSpec.EXACTLY)
+        val height = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        val contentHeight =
+            cards.maxOf { item ->
+                sample.cardTitle.text = item.card.title
+                sample.cardSubtitle.text = item.card.subtitle
+                sample.root.measure(width, height)
+                sample.root.measuredHeight
+            }
+        dataBinding.files.apply {
+            val shelfHeight = contentHeight + paddingTop + paddingBottom
+            if (layoutParams.height != shelfHeight) layoutParams = layoutParams.apply { this.height = shelfHeight }
+        }
+    }
+
+    private fun renderArtwork(
+        backdrop: String?,
+        poster: String?
+    ) {
+        val key = backdrop?.takeIf { it.isNotBlank() } to poster?.takeIf { it.isNotBlank() }
+        if (artworkKey == key) return
+        artworkKey = key
+        dataBinding.poster.dispose()
+        dataBinding.posterFrame.isVisible = false
+        dataBinding.backdropScrim.isVisible = true
+        dataBinding.backdrop.alpha = 1f
+        if (android.os.Build.VERSION.SDK_INT >= 31) dataBinding.backdrop.setRenderEffect(null)
+        if (key.first == null) {
+            showPoster(key.second)
+        } else {
+            dataBinding.backdrop.load(key.first) {
+                listener(onError = { _, _ -> if (artworkKey == key) showPoster(key.second) })
+            }
+        }
+    }
+
+    private fun showPoster(poster: String?) {
+        dataBinding.backdrop.load(poster)
+        dataBinding.backdrop.alpha = 0.15f
+        if (poster == null) {
+            dataBinding.backdropScrim.isVisible = false
+            return
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            val radius = 23 * resources.displayMetrics.density
+            dataBinding.backdrop.setRenderEffect(
+                android.graphics.RenderEffect.createBlurEffect(radius, radius, android.graphics.Shader.TileMode.CLAMP)
+            )
+        }
+        dataBinding.poster.load(poster) {
+            // The frame stays hidden until success, so Coil cannot wait for its layout size.
+            size(dataBinding.posterFrame.layoutParams.width, dataBinding.posterFrame.layoutParams.height)
+            listener(
+                onSuccess = { _, _ -> dataBinding.posterFrame.isVisible = true },
+                onError = { _, _ -> dataBinding.backdropScrim.isVisible = false }
+            )
+        }
+    }
+
     private fun chooseFiles(
         copies: List<MediaAsset>,
         correct: Boolean,
@@ -479,7 +548,8 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                     asset.assetId,
                     "${sources[asset.libraryId] ?: "来源 ${asset.libraryId}"}${if (!asset.available) "（暂不可用）" else ""}",
                     R.drawable.ic_local_file,
-                    "${asset.fileName}\n${history?.let { historyProgress(it) } ?: "尚未观看"}"
+                    "${asset.fileName}\n${history?.let { historyProgress(it) } ?: "尚未观看"}",
+                    enabled = correct || asset.available
                 )
             },
             if (correct) "选择要管理的文件" else "选择实际文件版本"

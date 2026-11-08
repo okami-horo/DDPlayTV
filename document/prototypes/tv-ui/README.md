@@ -1,12 +1,12 @@
 # DDPlayTV 深色 UI 网页原型
 
-## 剧集详情大画面提案（2026-11-08，待确认）
+## 剧集详情大画面提案（2026-11-08，已选 A）
 
-[打开设计稿](series-detail-prototype.html?review=cinema&variant=hero)。底部可切换 A「全景剧场」、B「画面与列表」及现状结构；顶部可查看缺图、多季、空态、加载、失败、长标题与 130% 字号。推荐 A，尚未选定或实施原生。
+[打开设计稿](series-detail-prototype.html?review=cinema&variant=hero)。底部可切换 A「全景剧场」、B「画面与列表」及现状结构；顶部可查看缺图、多季、空态、加载、失败、长标题与 130% 字号。用户已选 A，原生实施与本地验证完成；实体电视／用户最终验收待进行。
 
 运行 `node document/prototypes/tv-ui/server.cjs 4191`，访问 `http://127.0.0.1:4191/series-detail-prototype.html?review=cinema&variant=hero`。方向键 / Enter / Esc 操作；`node document/prototypes/tv-ui/render-series-cinema.cjs` 生成网页截图及观察记录。
 
-完整范围、SC01–SC13 矩阵、素材说明与验证边界见[本次设计](../../../docs/superpowers/designs/2026-11-08-series-cinema-design.md)。旧 `?variant=B` 仍展示原来的已选稿。
+完整范围、SC01–SC13 矩阵、素材说明与验证边界见[本次设计](../../../docs/superpowers/designs/2026-11-08-series-cinema-design.md)。用户已选 A 并授权实施，原生状态见[实施账本](../../../docs/superpowers/plans/2026-11-08-series-cinema.md)。旧 `?variant=B` 保留历史稿，本次 A 替代其视觉结构。
 
 ## 本地截图与预览
 

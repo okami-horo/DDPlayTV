@@ -1,6 +1,6 @@
 /* DESIGN PROTOTYPE ONLY, 2026-11-08.
  * Question: homepage-style full artwork + shelf, or artwork + episode list?
- * Same route via review=cinema; variant=hero|split|current. No native changes or persistence.
+ * Same route via review=cinema; variant=hero|split|current. Native A is implemented separately.
  * Artwork is from the official site; episodes, sources and progress are review fixtures.
  */
 (() => {
@@ -23,7 +23,7 @@
   css.rel = 'stylesheet'; css.href = 'series-cinema-prototype.css'; document.head.append(css);
   document.title = 'DDPlayTV · 剧集详情大画面设计';
   document.body.className = 'sc-review' + (query.get('capture') === '1' ? ' sc-capture' : '');
-  document.body.innerHTML = `<header class="sc-toolbar"><div><strong>剧集详情 / 视觉提案</strong><span class="sc-intro">延续首页的大画面 · 等待确认</span></div><div class="sc-tools"><label>场景 <select id="sc-state" aria-label="场景">${Object.entries(states).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select></label><label>字号 <select id="sc-font" aria-label="字号"><option value="1">100%</option><option value="1.3">130%</option></select></label><button id="sc-fullscreen">全屏预览</button></div></header><main class="sc-workspace" id="sc-workspace"><div class="sc-viewport" id="sc-viewport"><div class="sc-canvas" id="sc-canvas"></div></div></main><footer class="sc-footer"><div class="sc-note">方向键移动 · Enter 确认 · Esc 返回<br>素材：<a href="https://kyoranreijo-pr.com/" target="_blank" rel="noreferrer">动画官网</a> / 既有截图；分集配图、数量和进度为示例。</div><nav class="sc-switcher" id="sc-switcher" aria-label="设计方案"><button class="sc-cycle" data-cycle="-1" aria-label="上一个方案">‹</button>${Object.entries(variants).map(([key,label])=>`<button data-variant="${key}">${label}</button>`).join('')}<button class="sc-cycle" data-cycle="1" aria-label="下一个方案">›</button></nav><div class="sc-status" id="sc-status"></div></footer>`;
+  document.body.innerHTML = `<header class="sc-toolbar"><div><strong>剧集详情 / 视觉提案</strong><span class="sc-intro">延续首页的大画面 · A 已确认</span></div><div class="sc-tools"><label>场景 <select id="sc-state" aria-label="场景">${Object.entries(states).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select></label><label>字号 <select id="sc-font" aria-label="字号"><option value="1">100%</option><option value="1.3">130%</option></select></label><button id="sc-fullscreen">全屏预览</button></div></header><main class="sc-workspace" id="sc-workspace"><div class="sc-viewport" id="sc-viewport"><div class="sc-canvas" id="sc-canvas"></div></div></main><footer class="sc-footer"><div class="sc-note">方向键移动 · Enter 确认 · Esc 返回<br>素材：<a href="https://kyoranreijo-pr.com/" target="_blank" rel="noreferrer">动画官网</a> / 既有截图；分集配图、数量和进度为示例。</div><nav class="sc-switcher" id="sc-switcher" aria-label="设计方案"><button class="sc-cycle" data-cycle="-1" aria-label="上一个方案">‹</button>${Object.entries(variants).map(([key,label])=>`<button data-variant="${key}">${label}</button>`).join('')}<button class="sc-cycle" data-cycle="1" aria-label="下一个方案">›</button></nav><div class="sc-status" id="sc-status"></div></footer>`;
   const canvas = document.getElementById('sc-canvas');
   const viewport = document.getElementById('sc-viewport');
   const count = () => ['empty','initial'].includes(state) ? 0 : state === 'movie' ? 1 : season === 2 ? 6 : season === 0 ? 2 : 12;
@@ -74,7 +74,7 @@
     document.getElementById('sc-state').value=state;
     document.getElementById('sc-font').value=font;
     document.querySelectorAll('[data-variant]').forEach(node=>node.setAttribute('aria-pressed',String(node.dataset.variant===variant)));
-    document.getElementById('sc-status').textContent=`${variants[variant]} · ${states[state]} · ${font===1?'100%':'130%'}\n网页交互预览 · 原生尚未实施`;
+    document.getElementById('sc-status').textContent=`${variants[variant]} · ${states[state]} · ${font===1?'100%':'130%'}\n网页交互预览 · A 原生已实施`;
   }
   function focusKey(key) {
     const node=canvas.querySelector(`[data-key="${key}"]:not(:disabled)`);
@@ -114,7 +114,7 @@
     if(key==='resume'){opener=key;play(state==='fresh'?1:3,'115',state!=='fresh',1);}
     if(key==='synopsis')openDialog('synopsis',`<h2 id="sc-dialog-title">${escape(workTitle())}</h2><p>${overview}</p><p>从上一段人生留下的记忆出发，她将用自己的方式面对新的生活。</p>`);
     if(key==='manage')openDialog('manage',`<h2 id="sc-dialog-title">管理作品资料</h2><p>选择实际文件，进入现有的资料管理流程。</p>${button('manage-file',`115 <small>${title} · S01E03.mp4</small>`)}${button('cancel','取消','sc-dialog-cancel')}`);
-    if(key==='manage-file')openDialog('management-preview','<h2 id="sc-dialog-title">实际文件的资料管理</h2><p>确认方案后，这里衔接现有管理页面。本次提案不调整该页面。</p>');
+    if(key==='manage-file')openDialog('management-preview','<h2 id="sc-dialog-title">实际文件的资料管理</h2><p>A 原生实现衔接现有管理页面。本提案不调整该页面。</p>');
     if(key==='browse')openDialog('library','<h2 id="sc-dialog-title">浏览媒体库</h2><p>这里衔接现有媒体库。按 Esc 返回详情页。</p>');
     if(key==='version-original')play(selectedEpisode,'115',true);
     if(key==='version-nas')play(selectedEpisode,'家庭 NAS',false);

@@ -9,6 +9,7 @@ import com.xyoye.common_component.adapter.buildAdapter
 import com.xyoye.common_component.adapter.setupDiffUtil
 import com.xyoye.common_component.extension.setData
 import com.xyoye.common_component.extension.vertical
+import com.xyoye.common_component.focus.applyDpadFocusable
 import com.xyoye.common_component.weight.dialog.BaseBottomDialog
 import com.xyoye.core_ui_component.R
 import com.xyoye.core_ui_component.databinding.DialogBottomActionBinding
@@ -59,6 +60,9 @@ class BottomActionDialog(
                                 }
                                 actionDescribeTv.isGone = data.describe.isNullOrEmpty()
                                 actionDescribeTv.text = data.describe
+                                itemLayout.isEnabled = data.enabled
+                                itemLayout.applyDpadFocusable(data.enabled)
+                                itemLayout.alpha = if (data.enabled) 1f else 0.45f
                                 itemLayout.setOnClickListener {
                                     if (callback.invoke(data)) dismiss()
                                 }

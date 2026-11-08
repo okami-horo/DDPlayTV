@@ -85,7 +85,8 @@ class WatchHistoryInstrumentedTest {
             }
         }
 
-    @Test fun selectedBShowsFourFullCardsAndAllPrimaryActionsAreReachable() {
+    @Test fun selectedAShowsFourFullCardsAndAllPrimaryActionsAreReachable() {
+        runBlocking { addEpisode(1, 3, alternate.id) }
         detail { scenario, page ->
             assertEquals(R.id.resume, page.currentFocus?.id)
             val titleView = page.findViewById<TextView>(R.id.title)
@@ -98,6 +99,16 @@ class WatchHistoryInstrumentedTest {
                 }
             )
             assertFalse(page.findViewById<View>(R.id.season_scroll).isShown)
+            if (page.resources.configuration.fontScale == 1f) {
+                instrumentation.runOnMainSync {
+                    val fullCards =
+                        list(page).children.count { child ->
+                            val rect = Rect()
+                            child.getGlobalVisibleRect(rect) && rect.width() == child.width && rect.height() == child.height
+                        }
+                    assertTrue("Normal first screen contains four complete cards", fullCards >= 4)
+                }
+            }
             screenshot("normal")
             send(KeyEvent.KEYCODE_DPAD_DOWN)
             await("Resume enters last episode") { selectedKey(page) == "episode:1:3" && list(page).hasFocus() }
@@ -114,7 +125,7 @@ class WatchHistoryInstrumentedTest {
                     }
                 assertTrue("Four full cards at 960dp viewport, actual=$fullyVisible", fullyVisible >= 4)
                 val image = recycler.getChildAt(0).findViewById<View>(R.id.card_image)
-                assertEquals(194f, image.width / context.resources.displayMetrics.density, 1f)
+                assertEquals(200f, image.width / context.resources.displayMetrics.density, 1f)
             }
             screenshot("first-card")
             repeat(7) { send(KeyEvent.KEYCODE_DPAD_RIGHT) }
@@ -135,7 +146,87 @@ class WatchHistoryInstrumentedTest {
             await("Management file picker") { !page.hasWindowFocus() }
             send(KeyEvent.KEYCODE_BACK)
             await("Picker returns to management") { page.hasWindowFocus() && page.currentFocus?.id == R.id.correct }
+            send(KeyEvent.KEYCODE_DPAD_CENTER)
+            await("Management file picker reopens") { !page.hasWindowFocus() }
+            send(KeyEvent.KEYCODE_DPAD_CENTER)
+            await("Real metadata management opens") {
+                ActivityHelper.instance.getTopActivity() is com.xyoye.local_component.ui.metadata.MetadataMatchActivity
+            }
+            send(KeyEvent.KEYCODE_BACK)
+            await("Management returns to its caller") { page.hasWindowFocus() && page.currentFocus?.id == R.id.correct }
             scenario.recreate()
+        }
+    }
+
+    @Test fun artworkFallbackKeepsThePageAndEpisodePlaceholderUsable() {
+        detail { _, page ->
+            val backdrop = page.findViewById<android.widget.ImageView>(R.id.backdrop)
+            val poster = page.findViewById<View>(R.id.poster_frame)
+            await("Real backdrop loaded") { backdrop.drawable != null && !poster.isShown && backdrop.alpha == 1f }
+            screenshot("artwork-backdrop")
+            runBlocking { dao.putWork(work().copy(backdrop = File(directory, "missing-backdrop.png").toURI().toString())) }
+            await("Failed backdrop uses upright poster") {
+                poster.isShown &&
+                    poster.width > 0 &&
+                    page.findViewById<android.widget.ImageView>(R.id.poster).drawable != null &&
+                    backdrop.alpha == 0.15f
+            }
+            assertEquals(0f, poster.rotation, 0f)
+            screenshot("artwork-poster")
+            runBlocking { dao.putWork(work().copy(backdrop = null, poster = File(directory, "missing-poster.png").toURI().toString())) }
+            await("Missing artwork leaves neutral background") { !poster.isShown && backdrop.drawable == null }
+            screenshot("artwork-none")
+            send(KeyEvent.KEYCODE_DPAD_DOWN)
+            repeat(2) { send(KeyEvent.KEYCODE_DPAD_RIGHT) }
+            await("Episode without a still remains reachable") { selectedKey(page) == "episode:1:5" }
+            val focused = requireNotNull(page.currentFocus)
+            assertEquals("05", focused.findViewById<TextView>(R.id.episode_number).text)
+            assertNull(focused.findViewById<android.widget.ImageView>(R.id.card_image).drawable)
+            assertVisibleFocus(page)
+            screenshot("artwork-no-still")
+        }
+    }
+
+    @Test fun longTitleKeepsActionsAndEpisodesReachableByScrolling() {
+        val longTitle = "$title：第二人生与未知世界的冒险篇章"
+        runBlocking { dao.putWork(work().copy(title = longTitle)) }
+        detail { _, page ->
+            val titleView = page.findViewById<TextView>(R.id.title)
+            assertEquals(longTitle, titleView.text.toString())
+            assertTrue((0 until titleView.lineCount).all { titleView.layout.getEllipsisCount(it) == 0 })
+            assertVisibleFocus(page)
+            screenshot("long-title")
+            send(KeyEvent.KEYCODE_DPAD_DOWN)
+            await("Episode focus scrolls into view") { list(page).hasFocus() }
+            assertVisibleFocus(page)
+            assertTrue(page.findViewById<View>(R.id.detail_scroll).scrollY > 0)
+            screenshot("long-title-episodes")
+            repeat(8) { send(KeyEvent.KEYCODE_DPAD_RIGHT) }
+            assertVisibleFocus(page)
+            send(KeyEvent.KEYCODE_DPAD_UP)
+            assertEquals(R.id.resume, page.currentFocus?.id)
+            assertVisibleFocus(page)
+        }
+    }
+
+    @Test fun unavailableVersionRetainsProgressButFocusStartsOnPlayableCopy() {
+        runBlocking {
+            addEpisode(1, 3, alternate.id)
+            dao.putAsset(assets.getValue(1 to 3).copy(available = false))
+        }
+        detail { _, page ->
+            repeat(2) { send(KeyEvent.KEYCODE_DPAD_RIGHT) }
+            assertEquals("episode:1:3", selectedKey(page))
+            send(KeyEvent.KEYCODE_DPAD_CENTER)
+            await("Versions open") { !page.hasWindowFocus() }
+            val root = instrumentation.uiAutomation.rootInActiveWindow
+            assertTrue(root.findAccessibilityNodeInfosByText("42%").isNotEmpty())
+            val focus = requireNotNull(root.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT))
+            assertTrue("Only the available NAS copy can receive initial focus", focus.findAccessibilityNodeInfosByText("NAS").isNotEmpty())
+            screenshot("unavailable-version")
+            send(KeyEvent.KEYCODE_BACK)
+            await("Version cancel restores episode") { page.hasWindowFocus() && list(page).hasFocus() }
+            assertEquals("episode:1:3", selectedKey(page))
         }
     }
 
@@ -201,6 +292,8 @@ class WatchHistoryInstrumentedTest {
             assertTrue(page.findViewById<TextView>(R.id.resume_note).text.startsWith("第 2 季 · 第 3 集"))
             screenshot("seasons")
             send(KeyEvent.KEYCODE_DPAD_DOWN)
+            assertEquals("Actions enter the selected season before episodes", 2, page.currentFocus?.tag)
+            send(KeyEvent.KEYCODE_DPAD_DOWN)
             assertEquals("episode:2:3", selectedKey(page))
             send(KeyEvent.KEYCODE_DPAD_CENTER)
             await("Version dialog") { !page.hasWindowFocus() }
@@ -254,6 +347,7 @@ class WatchHistoryInstrumentedTest {
             assertTrue(page.findViewById<TextView>(R.id.resume_note).text.contains("12:34"))
             assertEquals("合并集共享同一文件进度", page.findViewById<TextView>(R.id.hint).text)
             assertTrue((list(page).adapter as MetadataEpisodeAdapter).currentList.take(2).all { it.card.progress == null })
+            assertFalse(page.findViewById<View>(R.id.resume_progress).isShown)
             screenshot("specials-merged-unknown")
         }
     }
@@ -806,7 +900,7 @@ class WatchHistoryInstrumentedTest {
                     if (season == 1 && number <= 3) listOf("自黑暗中浮现", "王都的工作", "舞台落幕之后")[number - 1] else "第 $number 集",
                     "",
                     "",
-                    if (season == 1 && number <= 2) File(directory, "episode-$number.png").toURI().toString() else null
+                    if (season == 1 && number <= 4) File(directory, "episode-$number.png").toURI().toString() else null
                 )
             )
         )
@@ -845,7 +939,7 @@ class WatchHistoryInstrumentedTest {
             "动画 · 奇幻",
             0.0,
             File(directory, "poster.png").toURI().toString(),
-            null,
+            File(directory, "backdrop.png").toURI().toString(),
             "zh-CN",
             "",
             0,
@@ -885,6 +979,45 @@ class WatchHistoryInstrumentedTest {
     private fun screenshot(name: String) {
         instrumentation.waitForIdleSync()
         SystemClock.sleep(300)
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            val frame = java.util.concurrent.CountDownLatch(1)
+            instrumentation.runOnMainSync {
+                val decor = requireNotNull(ActivityHelper.instance.getTopActivity()).window.decorView
+                decor.viewTreeObserver.registerFrameCommitCallback { frame.countDown() }
+                decor.invalidate()
+            }
+            assertTrue("Screenshot waits for a committed frame", frame.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        }
+        instrumentation.runOnMainSync {
+            val page = ActivityHelper.instance.getTopActivity() as? MetadataDetailActivity ?: return@runOnMainSync
+            val geometry = org.json.JSONObject()
+            geometry.put("density", page.resources.displayMetrics.density)
+            geometry.put("fontScale", page.resources.configuration.fontScale)
+            geometry.put("titleTextSize", page.findViewById<TextView>(R.id.title).textSize)
+            geometry.put("titleLineHeight", page.findViewById<TextView>(R.id.title).lineHeight)
+            geometry.put("scrollY", page.findViewById<View>(R.id.detail_scroll).scrollY)
+            val views =
+                linkedMapOf(
+                    "title" to page.findViewById<View>(R.id.title),
+                    "hero" to page.findViewById<View>(R.id.detail_hero),
+                    "scrim" to page.findViewById<View>(R.id.backdrop_scrim),
+                    "posterFrame" to page.findViewById<View>(R.id.poster_frame),
+                    "poster" to page.findViewById<View>(R.id.poster),
+                    "resume" to page.findViewById<View>(R.id.resume),
+                    "shelfTitle" to page.findViewById<View>(R.id.episodes_title)
+                )
+            list(page).children.forEach { card ->
+                views["image-${list(page).getChildAdapterPosition(card)}"] = card.findViewById(R.id.card_image)
+            }
+            views.forEach { (key, view) ->
+                val location = IntArray(2)
+                view.getLocationOnScreen(location)
+                geometry.put(key, org.json.JSONArray(listOf(location[0], location[1], view.width, view.height)))
+            }
+            geometry.put("posterLoaded", page.findViewById<android.widget.ImageView>(R.id.poster).drawable != null)
+            geometry.put("posterVisible", page.findViewById<View>(R.id.poster_frame).isShown)
+            File(directory, "$name.json").writeText(geometry.toString(2))
+        }
         val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
         File(directory, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         bitmap.recycle()
