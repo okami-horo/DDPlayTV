@@ -52,6 +52,11 @@
     .remote-review .canvas .control.picker{font-size:calc(20px * var(--review-font))}
     .remote-review .canvas[data-remote-font="1.3"] .control.picker{width:114px}
     .remote-review .canvas[data-remote-font="1.3"] .quick-actions{gap:38px}
+    .remote-review .canvas[data-remote-layout="retain"] .control.picker{width:58px;height:58px;padding:0;border-radius:50%;background:linear-gradient(145deg,#cad0df32,#8a92a724);border:1px solid #ffffff35}
+    .remote-review .canvas[data-remote-layout="retain"] .control.picker svg{width:26px;height:26px;stroke-width:1.8}
+    .remote-review .canvas[data-remote-layout="retain"] .control.picker>span{position:absolute;left:50%;top:calc(100% + 12px);transform:translateX(-50%);font-size:calc(18px * var(--review-font));line-height:22px;white-space:nowrap;color:#ededf1;text-shadow:0 1px 5px #0009;pointer-events:none}
+    .remote-review .canvas[data-remote-layout="retain"] .control.picker.focused{background:#f5f5f7;color:#17181d;box-shadow:0 0 0 2px #ffffff65,0 4px 16px #0003;transform:translateY(-2px)}
+    .remote-review .canvas[data-remote-layout="retain"] .control.picker.focused>span{top:calc(100% + 14px)}
     .remote-review .canvas .title.focused{outline:2px solid #f5f5f7;outline-offset:8px;border-radius:3px}
     .remote-review .canvas .settings.focused{color:#17181d;background:#f5f5f7;box-shadow:0 0 0 2px #ffffff65}
     .remote-panel{position:absolute;z-index:6;right:60px;bottom:203px;width:480px;padding:24px;border:1px solid #ffffff22;border-radius:20px;background:linear-gradient(145deg,#292c35,#20232b);box-shadow:0 16px 48px #0007;font-size:calc(22px * var(--review-font))}
@@ -83,6 +88,9 @@
   resetScene();
   control = function(key, variant) {
     let html = baseControl(key, variant);
+    if (key === 'picker' && model.layout === 'retain') {
+      html = html.replace(/<svg[\s\S]*?<\/svg>/, '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10M5 6h14M5 10h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z"/></svg>');
+    }
     if (key === 'danmaku') {
       html = html.replace('aria-label="弹幕"', `aria-pressed="${state.danmaku === 'on'}" aria-label="${state.danmaku === 'on' ? '关闭' : '开启'}弹幕"`)
         .replace('<span>弹幕</span>', `<span>弹幕${state.danmaku === 'on' ? '开' : '关'}</span>`);

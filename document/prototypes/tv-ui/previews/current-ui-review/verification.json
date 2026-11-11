@@ -1,0 +1,5632 @@
+{
+  "verifiedAt": "2026-11-11T06:59:27.383Z",
+  "pages": 74,
+  "sourceHashes": {
+    "index.html": "cd306f3ce89f981065662557a8a8aa2ac96730421072c98b49d293dba68c86b4",
+    "app.css": "6b03e9a571306770da728a7ae82eb4429590e4771cda5889f48d54679ff0b87f",
+    "app.js": "af25bf23e481b02a40b64a30bc9c261d81bae87d16707425cc6972ff81481ba7",
+    "native-data.js": "964841737b58ce244f3f5c08735846a4f4bc8fcdbbd4212794b371db4119ae87",
+    "build-standalone.cjs": "279322d7d9b0fe4b588cddc22a6d13d13c38a53c07c40fc3ec0fe8d16850912e",
+    "verify.cjs": "89c7f4f233fa85a1012a037a38dbd0102caa0f2f79fa96799a350f58d7bfb49c",
+    "README.md": "2950922134495d9faa2af9ce35489365f08c0263ba7feb4619caa3cb3e4f07bb",
+    "dist/DDPlayTV.html": "da840bfac7397c5029bdca4e7f5b261e6b425a49d4ed6be8ab925eb5a9dbe729"
+  },
+  "coverage": [
+    {
+      "id": "home",
+      "title": "首页",
+      "group": "主界面",
+      "source": "local_component/src/main/res/layout/fragment_cinema.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "navigate",
+        "resume-film",
+        "open-detail"
+      ]
+    },
+    {
+      "id": "library",
+      "title": "媒体库与来源",
+      "group": "主界面",
+      "source": "local_component/src/main/res/layout/fragment_media.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "navigate",
+        "browse-source",
+        "open-source-picker",
+        "open-detail"
+      ]
+    },
+    {
+      "id": "search",
+      "title": "搜索你的媒体",
+      "group": "主界面",
+      "source": "local_component/src/main/res/layout/dialog_metadata_search.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "navigate",
+        "resume-film",
+        "open-detail",
+        "search-detail"
+      ]
+    },
+    {
+      "id": "works",
+      "title": "已入库作品 / 分类 / 待识别",
+      "group": "媒体与存储",
+      "source": "local_component/src/main/res/layout/activity_metadata_library.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "works-filter",
+        "open-detail"
+      ]
+    },
+    {
+      "id": "detail",
+      "title": "剧集详情 · 全景剧场 A",
+      "group": "媒体与存储",
+      "source": "local_component/src/main/res/layout/activity_metadata_detail.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "play-detail",
+        "synopsis",
+        "manage-metadata",
+        "episode-versions"
+      ]
+    },
+    {
+      "id": "movie",
+      "title": "电影详情 / 多版本",
+      "group": "媒体与存储",
+      "source": "local_component/src/main/res/layout/activity_metadata_detail.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "play-detail",
+        "synopsis",
+        "manage-metadata",
+        "episode-versions"
+      ]
+    },
+    {
+      "id": "files",
+      "title": "文件浏览 · 列表与预览 C",
+      "group": "媒体与存储",
+      "source": "storage_component/src/main/res/layout/activity_storage_file.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "navigate",
+        "file-search",
+        "file-sort",
+        "file-refresh",
+        "file-tools",
+        "file-path",
+        "file-open"
+      ]
+    },
+    {
+      "id": "add-source",
+      "title": "新增网络媒体库",
+      "group": "媒体与存储",
+      "source": "local_component/src/main/java/com/xyoye/local_component/ui/fragment/media/MediaFragment.kt",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "navigate",
+        "browse-source",
+        "open-source-picker",
+        "open-detail",
+        "choose-source",
+        "close-dialog"
+      ]
+    },
+    {
+      "id": "source-external",
+      "title": "设备存储库配置",
+      "group": "来源配置",
+      "source": "storage_component/src/main/res/layout/dialog_external_storage_edit.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "navigate",
+        "browse-source",
+        "open-source-picker",
+        "open-detail",
+        "choose-root"
+      ]
+    },
+    {
+      "id": "source-ftp",
+      "title": "FTP媒体库配置",
+      "group": "来源配置",
+      "source": "storage_component/src/main/res/layout/dialog_ftp_login.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "navigate",
+        "browse-source",
+        "open-source-picker",
+        "open-detail",
+        "password-visibility",
+        "source-option",
+        "source-test"
+      ]
+    },
+    {
+      "id": "source-webdav",
+      "title": "WebDav媒体库配置",
+      "group": "来源配置",
+      "source": "storage_component/src/main/res/layout/dialog_web_dav_login.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "navigate",
+        "browse-source",
+        "open-source-picker",
+        "open-detail",
+        "password-visibility",
+        "source-option",
+        "source-test"
+      ]
+    },
+    {
+      "id": "source-smb",
+      "title": "SMB媒体库配置",
+      "group": "来源配置",
+      "source": "storage_component/src/main/res/layout/dialog_smb_login.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "navigate",
+        "browse-source",
+        "open-source-picker",
+        "open-detail",
+        "password-visibility",
+        "source-option",
+        "source-test"
+      ]
+    },
+    {
+      "id": "source-alist",
+      "title": "Alist存储库配置",
+      "group": "来源配置",
+      "source": "storage_component/src/main/res/layout/dialog_alist_login.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "navigate",
+        "browse-source",
+        "open-source-picker",
+        "open-detail",
+        "password-visibility",
+        "source-test"
+      ]
+    },
+    {
+      "id": "source-baidu",
+      "title": "百度网盘存储库配置",
+      "group": "来源配置",
+      "source": "storage_component/src/main/res/layout/dialog_baidu_pan_storage.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "navigate",
+        "browse-source",
+        "open-source-picker",
+        "open-detail",
+        "source-authorize"
+      ]
+    },
+    {
+      "id": "source-open115",
+      "title": "115 Open 存储库配置",
+      "group": "来源配置",
+      "source": "storage_component/src/main/res/layout/dialog_open115_storage.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "navigate",
+        "browse-source",
+        "open-source-picker",
+        "open-detail",
+        "password-visibility",
+        "source-disconnect",
+        "source-test"
+      ]
+    },
+    {
+      "id": "source-cloud115",
+      "title": "115 Cloud 存储库配置",
+      "group": "来源配置",
+      "source": "storage_component/src/main/res/layout/dialog_cloud115_storage.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "navigate",
+        "browse-source",
+        "open-source-picker",
+        "open-detail",
+        "source-authorize"
+      ]
+    },
+    {
+      "id": "qr-cloud115",
+      "title": "115 扫码授权 / 设备来源",
+      "group": "来源配置",
+      "source": "storage_component/src/main/res/layout/dialog_cloud115_login.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "navigate",
+        "browse-source",
+        "open-source-picker",
+        "open-detail",
+        "qr-device",
+        "qr-refresh",
+        "qr-confirm"
+      ]
+    },
+    {
+      "id": "qr-baidu",
+      "title": "百度网盘扫码授权",
+      "group": "来源配置",
+      "source": "storage_component/src/main/res/layout/dialog_baidu_pan_login.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "navigate",
+        "browse-source",
+        "open-source-picker",
+        "open-detail",
+        "qr-refresh",
+        "qr-confirm"
+      ]
+    },
+    {
+      "id": "tasks",
+      "title": "作品资料与扫描任务",
+      "group": "媒体与存储",
+      "source": "user_component/src/main/res/layout/activity_metadata_settings.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "task-detail",
+        "clear-cache"
+      ]
+    },
+    {
+      "id": "match",
+      "title": "资料与识别问题 / 重新识别",
+      "group": "媒体与存储",
+      "source": "local_component/src/main/res/layout/activity_metadata_match.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "match-retry",
+        "metadata-refresh"
+      ]
+    },
+    {
+      "id": "history",
+      "title": "播放历史",
+      "group": "媒体与存储",
+      "source": "local_component/src/main/res/layout/activity_play_history.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "history-play"
+      ]
+    },
+    {
+      "id": "player",
+      "title": "播放器 · 七项底栏 B",
+      "group": "播放与面板",
+      "source": "player_component/src/main/res/layout/layout_player_bottom.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "open-player-panel",
+        "toggle-play",
+        "previous",
+        "next",
+        "toggle-danmaku"
+      ]
+    },
+    {
+      "id": "panel-settings",
+      "title": "播放设置",
+      "group": "播放与面板",
+      "source": "player_component/src/main/java/com/xyoye/player/controller/setting/PlayerSettingView.kt",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "open-player-panel",
+        "toggle-play",
+        "previous",
+        "next",
+        "toggle-danmaku",
+        "add-player-subtitle",
+        "toggle-setting"
+      ]
+    },
+    {
+      "id": "panel-picker",
+      "title": "选集",
+      "group": "播放与面板",
+      "source": "player_component/src/main/java/com/xyoye/player/controller/setting/SwitchVideoSourceView.kt",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "open-player-panel",
+        "toggle-play",
+        "previous",
+        "next",
+        "toggle-danmaku",
+        "pick-episode"
+      ]
+    },
+    {
+      "id": "panel-subtitle",
+      "title": "字幕单选快捷菜单",
+      "group": "播放与面板",
+      "source": "player_component/src/main/java/com/xyoye/player/controller/setting/SubtitleQuickView.kt",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "open-player-panel",
+        "toggle-play",
+        "previous",
+        "next",
+        "toggle-danmaku",
+        "select-subtitle"
+      ]
+    },
+    {
+      "id": "panel-audio",
+      "title": "音轨选择",
+      "group": "播放与面板",
+      "source": "player_component/src/main/java/com/xyoye/player/controller/setting/SettingTracksView.kt",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "open-player-panel",
+        "toggle-play",
+        "previous",
+        "next",
+        "toggle-danmaku",
+        "panel-select"
+      ]
+    },
+    {
+      "id": "panel-video-track",
+      "title": "视频轨选择",
+      "group": "播放与面板",
+      "source": "player_component/src/main/java/com/xyoye/player/controller/setting/SettingTracksView.kt",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "open-player-panel",
+        "toggle-play",
+        "previous",
+        "next",
+        "toggle-danmaku",
+        "panel-select"
+      ]
+    },
+    {
+      "id": "panel-danmaku-tracks",
+      "title": "弹幕轨道 / 添加轨道",
+      "group": "播放与面板",
+      "source": "player_component/src/main/java/com/xyoye/player/controller/setting/SettingTracksView.kt",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "open-player-panel",
+        "toggle-play",
+        "previous",
+        "next",
+        "toggle-danmaku",
+        "panel-select",
+        "add-danmaku-track"
+      ]
+    },
+    {
+      "id": "panel-danmaku-config",
+      "title": "弹幕配置 / 关键词屏蔽",
+      "group": "播放与面板",
+      "source": "player_component/src/main/java/com/xyoye/player/controller/setting/SettingDanmuConfigureView.kt",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "open-player-panel",
+        "toggle-play",
+        "previous",
+        "next",
+        "toggle-danmaku",
+        "danmaku-language",
+        "block-words",
+        "toggle-danmaku-type",
+        "danmaku-count"
+      ]
+    },
+    {
+      "id": "panel-danmaku-style",
+      "title": "弹幕样式",
+      "group": "播放与面板",
+      "source": "player_component/src/main/java/com/xyoye/player/controller/setting/SettingDanmuStyleView.kt",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "open-player-panel",
+        "toggle-play",
+        "previous",
+        "next",
+        "toggle-danmaku",
+        "reset-style"
+      ]
+    },
+    {
+      "id": "panel-subtitle-style",
+      "title": "字幕样式与位置",
+      "group": "播放与面板",
+      "source": "player_component/src/main/java/com/xyoye/player/controller/setting/SettingSubtitleStyleView.kt",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "open-player-panel",
+        "toggle-play",
+        "previous",
+        "next",
+        "toggle-danmaku",
+        "reset-style"
+      ]
+    },
+    {
+      "id": "panel-subtitle-time",
+      "title": "字幕时间同步",
+      "group": "播放与面板",
+      "source": "player_component/src/main/java/com/xyoye/player/controller/setting/SettingOffsetTimeView.kt",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "open-player-panel",
+        "toggle-play",
+        "previous",
+        "next",
+        "toggle-danmaku",
+        "offset",
+        "offset-reset"
+      ]
+    },
+    {
+      "id": "panel-danmaku-time",
+      "title": "弹幕时间同步",
+      "group": "播放与面板",
+      "source": "player_component/src/main/java/com/xyoye/player/controller/setting/SettingOffsetTimeView.kt",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "open-player-panel",
+        "toggle-play",
+        "previous",
+        "next",
+        "toggle-danmaku",
+        "offset",
+        "offset-reset"
+      ]
+    },
+    {
+      "id": "panel-speed",
+      "title": "播放倍速",
+      "group": "播放与面板",
+      "source": "player_component/src/main/java/com/xyoye/player/controller/setting/SettingVideoSpeedView.kt",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "open-player-panel",
+        "toggle-play",
+        "previous",
+        "next",
+        "toggle-danmaku",
+        "panel-select",
+        "reset-speed"
+      ]
+    },
+    {
+      "id": "panel-aspect",
+      "title": "画面比例",
+      "group": "播放与面板",
+      "source": "player_component/src/main/java/com/xyoye/player/controller/setting/SettingVideoAspectView.kt",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "open-player-panel",
+        "toggle-play",
+        "previous",
+        "next",
+        "toggle-danmaku",
+        "panel-select"
+      ]
+    },
+    {
+      "id": "settings",
+      "title": "设置 · 四个分类",
+      "group": "设置与工具",
+      "source": "user_component/src/main/res/layout/fragment_cinema_settings.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "navigate",
+        "settings-category",
+        "preference",
+        "toggle-setting"
+      ]
+    },
+    {
+      "id": "player-settings",
+      "title": "播放器高级设置 · 视频",
+      "group": "设置与工具",
+      "source": "user_component/src/main/res/xml/preference_player_setting.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "advanced-category",
+        "preference",
+        "toggle-setting"
+      ]
+    },
+    {
+      "id": "danmaku-settings",
+      "title": "播放器高级设置 · 弹幕",
+      "group": "设置与工具",
+      "source": "user_component/src/main/res/xml/preference_danmu_setting.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "advanced-category",
+        "toggle-setting",
+        "preference"
+      ]
+    },
+    {
+      "id": "subtitle-settings",
+      "title": "播放器高级设置 · 字幕",
+      "group": "设置与工具",
+      "source": "user_component/src/main/res/xml/preference_subtitle_setting.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "advanced-category",
+        "toggle-setting",
+        "preference"
+      ]
+    },
+    {
+      "id": "app-settings",
+      "title": "应用高级设置",
+      "group": "设置与工具",
+      "source": "user_component/src/main/res/xml/preference_app_setting.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "preference",
+        "toggle-setting"
+      ]
+    },
+    {
+      "id": "theme",
+      "title": "外观 / 深浅色",
+      "group": "设置与工具",
+      "source": "user_component/src/main/res/layout/activity_switch_themes.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "toggle-setting"
+      ]
+    },
+    {
+      "id": "scan",
+      "title": "扫描目录 / 屏蔽目录",
+      "group": "设置与工具",
+      "source": "user_component/src/main/res/layout/activity_scan_manager.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "scan-tab",
+        "remove-folder",
+        "add-scan-folder",
+        "extensions"
+      ]
+    },
+    {
+      "id": "extensions",
+      "title": "扫描文件扩展名",
+      "group": "设置与工具",
+      "source": "user_component/src/main/res/layout/dialog_video_extension_support_setting.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "scan-tab",
+        "remove-folder",
+        "add-scan-folder",
+        "extensions",
+        "reset-extensions",
+        "save-extensions"
+      ]
+    },
+    {
+      "id": "cache",
+      "title": "缓存目录管理",
+      "group": "设置与工具",
+      "source": "user_component/src/main/res/layout/activity_cache_manager.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "clear-cache"
+      ]
+    },
+    {
+      "id": "folders",
+      "title": "常用文件夹",
+      "group": "设置与工具",
+      "source": "user_component/src/main/res/layout/activity_commonly_folder.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "common-folder",
+        "add-common-folder",
+        "toggle-folder-option"
+      ]
+    },
+    {
+      "id": "cast",
+      "title": "投屏接收设置",
+      "group": "设置与工具",
+      "source": "storage_component/src/main/res/layout-land/activity_screen_cast.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "cast-info",
+        "toggle-setting",
+        "cast-password"
+      ]
+    },
+    {
+      "id": "developer",
+      "title": "开发者选项",
+      "group": "设置与工具",
+      "source": "user_component/src/main/res/xml/preference_developer_setting.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "preference",
+        "toggle-setting",
+        "navigate"
+      ]
+    },
+    {
+      "id": "developer-auth",
+      "title": "开发者鉴权",
+      "group": "设置与工具",
+      "source": "user_component/src/main/res/layout/dialog_developer_authenticate.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "preference",
+        "toggle-setting",
+        "navigate",
+        "password-visibility",
+        "developer-document",
+        "save-developer-auth"
+      ]
+    },
+    {
+      "id": "about",
+      "title": "关于我们 / TMDB 署名",
+      "group": "设置与工具",
+      "source": "user_component/src/main/res/layout/activity_about_us.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "web-open",
+        "navigate"
+      ]
+    },
+    {
+      "id": "license",
+      "title": "开源许可全文",
+      "group": "设置与工具",
+      "source": "user_component/src/main/res/layout/activity_license.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": []
+    },
+    {
+      "id": "web",
+      "title": "内置网页阅读",
+      "group": "设置与工具",
+      "source": "user_component/src/main/res/layout/activity_web_view.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "retry"
+      ]
+    },
+    {
+      "id": "account",
+      "title": "账户与工具",
+      "group": "账户与番剧",
+      "source": "user_component/src/main/res/layout/fragment_personal.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "account-profile",
+        "cover",
+        "account-gated",
+        "navigate"
+      ]
+    },
+    {
+      "id": "login",
+      "title": "账户登录",
+      "group": "账户与番剧",
+      "source": "user_component/src/main/res/layout/activity_login.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "password-visibility",
+        "login"
+      ]
+    },
+    {
+      "id": "profile",
+      "title": "账户资料 / 昵称",
+      "group": "账户与番剧",
+      "source": "user_component/src/main/res/layout/activity_user_info.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "logout",
+        "profile-name",
+        "password"
+      ]
+    },
+    {
+      "id": "password",
+      "title": "修改密码",
+      "group": "账户与番剧",
+      "source": "user_component/src/main/res/layout/dialog_update_password.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "logout",
+        "profile-name",
+        "password",
+        "password-visibility",
+        "close-dialog",
+        "save-password"
+      ]
+    },
+    {
+      "id": "cover",
+      "title": "选择头像",
+      "group": "账户与番剧",
+      "source": "user_component/src/main/res/layout/dialog_user_cover.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "account-profile",
+        "cover",
+        "account-gated",
+        "navigate",
+        "select-cover",
+        "close-dialog"
+      ]
+    },
+    {
+      "id": "follow",
+      "title": "追番记录",
+      "group": "账户与番剧",
+      "source": "anime_component/src/main/res/layout/activity_anime_follow.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "anime-clear",
+        "retry",
+        "open-anime"
+      ]
+    },
+    {
+      "id": "cloud-history",
+      "title": "云端历史",
+      "group": "账户与番剧",
+      "source": "anime_component/src/main/res/layout/activity_anime_history.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "anime-clear",
+        "retry",
+        "open-anime"
+      ]
+    },
+    {
+      "id": "anime",
+      "title": "番剧详情 / 简介 / 剧集",
+      "group": "账户与番剧",
+      "source": "anime_component/src/main/res/layout/activity_anime_detail.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "toggle-follow",
+        "anime-tab",
+        "navigate"
+      ]
+    },
+    {
+      "id": "tags",
+      "title": "番剧标签",
+      "group": "账户与番剧",
+      "source": "anime_component/src/main/res/layout/activity_anime_tag.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "open-anime"
+      ]
+    },
+    {
+      "id": "bind",
+      "title": "弹幕 / 字幕绑定",
+      "group": "弹幕与字幕",
+      "source": "local_component/src/main/res/layout/activity_bind_extra_source.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "danmaku-search-action",
+        "bind-tab",
+        "unbind",
+        "bind-file"
+      ]
+    },
+    {
+      "id": "danmaku-search",
+      "title": "弹幕搜索 / 候选词",
+      "group": "弹幕与字幕",
+      "source": "local_component/src/main/res/layout/dialog_search_danmu.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "danmaku-search-action",
+        "bind-tab",
+        "unbind",
+        "bind-file",
+        "search-danmaku",
+        "segment",
+        "download-danmaku"
+      ]
+    },
+    {
+      "id": "danmaku-download",
+      "title": "下载弹幕",
+      "group": "弹幕与字幕",
+      "source": "local_component/src/main/res/layout/dialog_danmu_dowanload.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "danmaku-search-action",
+        "bind-tab",
+        "unbind",
+        "bind-file",
+        "download-source",
+        "close-dialog",
+        "perform-danmaku-download"
+      ]
+    },
+    {
+      "id": "subtitle-search",
+      "title": "网络字幕搜索",
+      "group": "弹幕与字幕",
+      "source": "local_component/src/main/res/layout/activity_shooter_subtitle.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "subtitle-search-action",
+        "subtitle-secret",
+        "subtitle-detail"
+      ]
+    },
+    {
+      "id": "subtitle-detail",
+      "title": "字幕详情 / 下载",
+      "group": "弹幕与字幕",
+      "source": "local_component/src/main/res/layout/dialog_subtitle_detail.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "subtitle-search-action",
+        "subtitle-secret",
+        "subtitle-detail",
+        "close-dialog",
+        "perform-subtitle-download"
+      ]
+    },
+    {
+      "id": "subtitle-files",
+      "title": "字幕压缩包文件列表",
+      "group": "弹幕与字幕",
+      "source": "local_component/src/main/res/layout/dialog_subtitle_file_list.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "subtitle-search-action",
+        "subtitle-secret",
+        "subtitle-detail",
+        "select-downloaded-subtitle"
+      ]
+    },
+    {
+      "id": "subtitle-secret",
+      "title": "字幕搜索密钥",
+      "group": "弹幕与字幕",
+      "source": "local_component/src/main/res/layout/dialog_shooter_secret.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "subtitle-search-action",
+        "subtitle-secret",
+        "subtitle-detail",
+        "password-visibility",
+        "secret-website",
+        "save-secret"
+      ]
+    },
+    {
+      "id": "segment",
+      "title": "分词 / 搜索候选词",
+      "group": "弹幕与字幕",
+      "source": "local_component/src/main/res/layout/dialog_segment_word.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "danmaku-search-action",
+        "bind-tab",
+        "unbind",
+        "bind-file",
+        "segment-clear",
+        "segment-select",
+        "segment-search"
+      ]
+    },
+    {
+      "id": "font-cache",
+      "title": "缓存目录字体",
+      "group": "弹幕与字幕",
+      "source": "storage_component/src/main/res/layout/dialog_font_cache_progress.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "navigate",
+        "file-search",
+        "file-sort",
+        "file-refresh",
+        "file-tools",
+        "file-path",
+        "file-open",
+        "close-dialog"
+      ]
+    },
+    {
+      "id": "file-picker",
+      "title": "文件 / 目录选择",
+      "group": "公共界面",
+      "source": "core_ui_component/src/main/res/layout/dialog_file_manager.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "navigate",
+        "resume-film",
+        "open-detail",
+        "picker-parent",
+        "picker-folder",
+        "picker-select-file",
+        "close-dialog"
+      ]
+    },
+    {
+      "id": "confirm",
+      "title": "确认 / 取消弹窗",
+      "group": "公共界面",
+      "source": "core_ui_component/src/main/res/layout/dialog_common.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "navigate",
+        "resume-film",
+        "open-detail",
+        "close-dialog",
+        "confirm-action"
+      ]
+    },
+    {
+      "id": "edit",
+      "title": "文本编辑弹窗",
+      "group": "公共界面",
+      "source": "core_ui_component/src/main/res/layout/dialog_common_edit.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "navigate",
+        "resume-film",
+        "open-detail",
+        "close-dialog",
+        "save-edit"
+      ]
+    },
+    {
+      "id": "loading",
+      "title": "加载弹窗",
+      "group": "公共界面",
+      "source": "core_ui_component/src/main/res/layout/dialog_base_loading.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "navigate",
+        "resume-film",
+        "open-detail",
+        "close-dialog"
+      ]
+    },
+    {
+      "id": "splash",
+      "title": "启动页",
+      "group": "公共界面",
+      "source": "app/src/main/res/layout/activity_splash.xml",
+      "render": "passed",
+      "focus": "passed",
+      "actions": [
+        "navigate"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "name": "ordinary-empty-loading-error-expired",
+      "route": {
+        "page": "subtitle-search",
+        "params": {}
+      },
+      "scene": "expired",
+      "font": 1,
+      "focus": "subtitle-search",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100
+      },
+      "subtitle": "简体中文",
+      "audio": "日语 · 立体声",
+      "danmaku": true,
+      "subtitleOffset": 0,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "dpad-primary-path",
+      "route": {
+        "page": "files",
+        "params": {
+          "source": "cloud115"
+        }
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "file-0",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 1,
+        "season": 1,
+        "source": "cloud115",
+        "position": 0,
+        "playing": true,
+        "controls": true,
+        "feedback": "",
+        "seeking": false,
+        "multiSeason": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100,
+        "nia:1:cloud115": 0
+      },
+      "subtitle": "简体中文",
+      "audio": "日语 · 立体声",
+      "danmaku": true,
+      "subtitleOffset": 0,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [
+        "Anime",
+        "乱世千金倪亚·利斯顿转生成为娇弱千金的弑神武人华丽无双录"
+      ],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "player-track-danmaku",
+      "route": {
+        "page": "player",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "control-danmaku",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100,
+        "nia:1:cloud115": 0
+      },
+      "subtitle": "关",
+      "audio": "中文 · 立体声",
+      "danmaku": false,
+      "subtitleOffset": 0,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [
+        "Anime",
+        "乱世千金倪亚·利斯顿转生成为娇弱千金的弑神武人华丽无双录"
+      ],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "player-nested-back-seek",
+      "route": {
+        "page": "player",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 618,
+        "playing": false,
+        "controls": false,
+        "feedback": "快进 10 秒 · 10:18",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 618,
+        "train:7:nas": 144,
+        "space:1:local": 2100,
+        "nia:1:cloud115": 0
+      },
+      "subtitle": "关",
+      "audio": "中文 · 立体声",
+      "danmaku": false,
+      "subtitleOffset": 0.5,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [
+        "Anime",
+        "乱世千金倪亚·利斯顿转生成为娇弱千金的弑神武人华丽无双录"
+      ],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "movie-season-queue-history-return",
+      "route": {
+        "page": "detail",
+        "params": {
+          "film": "nia"
+        }
+      },
+      "scene": "seasons",
+      "font": 1,
+      "focus": "episode-12",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 12,
+        "season": 1,
+        "source": "cloud115",
+        "position": 0,
+        "playing": true,
+        "controls": true,
+        "feedback": "",
+        "seeking": false,
+        "multiSeason": true
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 618,
+        "train:7:nas": 144,
+        "space:1:local": 2100,
+        "nia:1:cloud115": 0,
+        "nia:12:cloud115": 0,
+        "nia:s2e1:cloud115": 0,
+        "nia:s2e3:cloud115": 387
+      },
+      "subtitle": "关",
+      "audio": "中文 · 立体声",
+      "danmaku": false,
+      "subtitleOffset": 0.5,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [
+        "Anime",
+        "乱世千金倪亚·利斯顿转生成为娇弱千金的弑神武人华丽无双录"
+      ],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "video-track-subtitle-style",
+      "route": {
+        "page": "player",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "control-play",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100,
+        "nia:1:cloud115": 0,
+        "nia:12:cloud115": 0,
+        "nia:s2e1:cloud115": 0,
+        "nia:s2e3:cloud115": 387
+      },
+      "subtitle": "关",
+      "audio": "中文 · 立体声",
+      "danmaku": false,
+      "subtitleOffset": 0.5,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [
+        "Anime",
+        "乱世千金倪亚·利斯顿转生成为娇弱千金的弑神武人华丽无双录"
+      ],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "persistent-kernel-settings",
+      "route": {
+        "page": "player-settings",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "advanced-video",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "mpv Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100,
+        "nia:1:cloud115": 0,
+        "nia:12:cloud115": 0,
+        "nia:s2e1:cloud115": 0,
+        "nia:s2e3:cloud115": 387
+      },
+      "subtitle": "关",
+      "audio": "中文 · 立体声",
+      "danmaku": false,
+      "subtitleOffset": 0.5,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "source-validation-autosave-cancel-delete",
+      "route": {
+        "page": "library",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "nav-home",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "mpv Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100,
+        "nia:1:cloud115": 0,
+        "nia:12:cloud115": 0,
+        "nia:s2e1:cloud115": 0,
+        "nia:s2e3:cloud115": 387
+      },
+      "subtitle": "关",
+      "audio": "中文 · 立体声",
+      "danmaku": false,
+      "subtitleOffset": 0.5,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "native-source-form-geometry",
+      "route": {
+        "page": "source-webdav",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "field-url",
+      "dialogs": [
+        "source"
+      ],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "mpv Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100,
+        "nia:1:cloud115": 0,
+        "nia:12:cloud115": 0,
+        "nia:s2e1:cloud115": 0,
+        "nia:s2e3:cloud115": 387
+      },
+      "subtitle": "关",
+      "audio": "中文 · 立体声",
+      "danmaku": false,
+      "subtitleOffset": 0.5,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "qr-expiration-retry-save-disconnect",
+      "route": {
+        "page": "library",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "field-name",
+      "dialogs": [
+        "source"
+      ],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "mpv Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100,
+        "nia:1:cloud115": 0,
+        "nia:12:cloud115": 0,
+        "nia:s2e1:cloud115": 0,
+        "nia:s2e3:cloud115": 387
+      },
+      "subtitle": "关",
+      "audio": "中文 · 立体声",
+      "danmaku": false,
+      "subtitleOffset": 0.5,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "search-detail-return",
+      "route": {
+        "page": "home",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "search-nia",
+      "dialogs": [
+        "search"
+      ],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "mpv Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100,
+        "nia:1:cloud115": 0,
+        "nia:12:cloud115": 0,
+        "nia:s2e1:cloud115": 0,
+        "nia:s2e3:cloud115": 387
+      },
+      "subtitle": "关",
+      "audio": "中文 · 立体声",
+      "danmaku": false,
+      "subtitleOffset": 0.5,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "metadata-file-choice-and-retry",
+      "route": {
+        "page": "match",
+        "params": {
+          "film": "nia",
+          "source": "cloud115"
+        }
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "match-retry",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "mpv Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100,
+        "nia:1:cloud115": 0,
+        "nia:12:cloud115": 0,
+        "nia:s2e1:cloud115": 0,
+        "nia:s2e3:cloud115": 387
+      },
+      "subtitle": "关",
+      "audio": "中文 · 立体声",
+      "danmaku": false,
+      "subtitleOffset": 0.5,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "account-gate-profile-password",
+      "route": {
+        "page": "login",
+        "params": {
+          "account": "demo"
+        }
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "field-account",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "mpv Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100,
+        "nia:1:cloud115": 0,
+        "nia:12:cloud115": 0,
+        "nia:s2e1:cloud115": 0,
+        "nia:s2e3:cloud115": 387
+      },
+      "subtitle": "关",
+      "audio": "中文 · 立体声",
+      "danmaku": false,
+      "subtitleOffset": 0.5,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "native-avatar-anime-search-clear",
+      "route": {
+        "page": "follow",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "anime-clear",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "mpv Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100,
+        "nia:1:cloud115": 0,
+        "nia:12:cloud115": 0,
+        "nia:s2e1:cloud115": 0,
+        "nia:s2e3:cloud115": 387
+      },
+      "subtitle": "关",
+      "audio": "中文 · 立体声",
+      "danmaku": false,
+      "subtitleOffset": 0.5,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "directory-cache-theme",
+      "route": {
+        "page": "theme",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "theme-深色",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "mpv Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": false
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100,
+        "nia:1:cloud115": 0,
+        "nia:12:cloud115": 0,
+        "nia:s2e1:cloud115": 0,
+        "nia:s2e3:cloud115": 387
+      },
+      "subtitle": "关",
+      "audio": "中文 · 立体声",
+      "danmaku": false,
+      "subtitleOffset": 0.5,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies",
+        "/storage/emulated/0/Download"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 0,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "bindings-download-cancellation",
+      "route": {
+        "page": "subtitle-search",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "subtitle-search",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "mpv Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": false
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100,
+        "nia:1:cloud115": 0,
+        "nia:12:cloud115": 0,
+        "nia:s2e1:cloud115": 0,
+        "nia:s2e3:cloud115": 387
+      },
+      "subtitle": "关",
+      "audio": "中文 · 立体声",
+      "danmaku": false,
+      "subtitleOffset": 0.5,
+      "danmakuOffset": 0,
+      "bindings": {
+        "nia:subtitle": "简体中文.ass"
+      },
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies",
+        "/storage/emulated/0/Download"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 0,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "binding-work-identity",
+      "route": {
+        "page": "bind",
+        "params": {
+          "film": "space"
+        }
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "bind-file",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "mpv Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": false
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100,
+        "nia:1:cloud115": 0,
+        "nia:12:cloud115": 0,
+        "nia:s2e1:cloud115": 0,
+        "nia:s2e3:cloud115": 387
+      },
+      "subtitle": "关",
+      "audio": "中文 · 立体声",
+      "danmaku": false,
+      "subtitleOffset": 0.5,
+      "danmakuOffset": 0,
+      "bindings": {
+        "nia:subtitle": "简体中文.ass",
+        "space:danmaku": "S01E03.xml"
+      },
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies",
+        "/storage/emulated/0/Download"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 0,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "all-routes-font130",
+      "route": {
+        "page": "splash",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1.3,
+      "focus": "splash-continue",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "mpv Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": false
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100,
+        "nia:1:cloud115": 0,
+        "nia:12:cloud115": 0,
+        "nia:s2e1:cloud115": 0,
+        "nia:s2e3:cloud115": 387
+      },
+      "subtitle": "关",
+      "audio": "中文 · 立体声",
+      "danmaku": false,
+      "subtitleOffset": 0.5,
+      "danmakuOffset": 0,
+      "bindings": {
+        "nia:subtitle": "简体中文.ass",
+        "space:danmaku": "S01E03.xml"
+      },
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies",
+        "/storage/emulated/0/Download"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 0,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "final-home",
+      "route": {
+        "page": "home",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "nav-home",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100
+      },
+      "subtitle": "简体中文",
+      "audio": "日语 · 立体声",
+      "danmaku": true,
+      "subtitleOffset": 0,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "final-library",
+      "route": {
+        "page": "library",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "nav-library",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100
+      },
+      "subtitle": "简体中文",
+      "audio": "日语 · 立体声",
+      "danmaku": true,
+      "subtitleOffset": 0,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "final-detail",
+      "route": {
+        "page": "detail",
+        "params": {
+          "film": "nia"
+        }
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "resume",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100
+      },
+      "subtitle": "简体中文",
+      "audio": "日语 · 立体声",
+      "danmaku": true,
+      "subtitleOffset": 0,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "final-movie",
+      "route": {
+        "page": "movie",
+        "params": {
+          "film": "sea"
+        }
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "resume",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100
+      },
+      "subtitle": "简体中文",
+      "audio": "日语 · 立体声",
+      "danmaku": true,
+      "subtitleOffset": 0,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "final-files",
+      "route": {
+        "page": "files",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "file-0",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100
+      },
+      "subtitle": "简体中文",
+      "audio": "日语 · 立体声",
+      "danmaku": true,
+      "subtitleOffset": 0,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "final-player",
+      "route": {
+        "page": "player",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "control-play",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100
+      },
+      "subtitle": "简体中文",
+      "audio": "日语 · 立体声",
+      "danmaku": true,
+      "subtitleOffset": 0,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "final-panel-settings",
+      "route": {
+        "page": "panel-settings",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "panel-audio",
+      "dialogs": [],
+      "panels": [
+        "settings"
+      ],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100
+      },
+      "subtitle": "简体中文",
+      "audio": "日语 · 立体声",
+      "danmaku": true,
+      "subtitleOffset": 0,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "final-panel-subtitle",
+      "route": {
+        "page": "panel-subtitle",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "track-1",
+      "dialogs": [],
+      "panels": [
+        "subtitle"
+      ],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100
+      },
+      "subtitle": "简体中文",
+      "audio": "日语 · 立体声",
+      "danmaku": true,
+      "subtitleOffset": 0,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "final-panel-danmaku-config",
+      "route": {
+        "page": "panel-danmaku-config",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "language-原始",
+      "dialogs": [],
+      "panels": [
+        "danmaku-config"
+      ],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100
+      },
+      "subtitle": "简体中文",
+      "audio": "日语 · 立体声",
+      "danmaku": true,
+      "subtitleOffset": 0,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "final-settings",
+      "route": {
+        "page": "settings",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "category-playback",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100
+      },
+      "subtitle": "简体中文",
+      "audio": "日语 · 立体声",
+      "danmaku": true,
+      "subtitleOffset": 0,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "final-source-webdav",
+      "route": {
+        "page": "source-webdav",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "field-url",
+      "dialogs": [
+        "source"
+      ],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100
+      },
+      "subtitle": "简体中文",
+      "audio": "日语 · 立体声",
+      "danmaku": true,
+      "subtitleOffset": 0,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "final-add-source",
+      "route": {
+        "page": "add-source",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "type-external",
+      "dialogs": [
+        "source-picker"
+      ],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100
+      },
+      "subtitle": "简体中文",
+      "audio": "日语 · 立体声",
+      "danmaku": true,
+      "subtitleOffset": 0,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "final-account",
+      "route": {
+        "page": "account",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "account-profile",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100
+      },
+      "subtitle": "简体中文",
+      "audio": "日语 · 立体声",
+      "danmaku": true,
+      "subtitleOffset": 0,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "final-profile",
+      "route": {
+        "page": "profile",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "logout",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100
+      },
+      "subtitle": "简体中文",
+      "audio": "日语 · 立体声",
+      "danmaku": true,
+      "subtitleOffset": 0,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "final-login",
+      "route": {
+        "page": "login",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "field-account",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100
+      },
+      "subtitle": "简体中文",
+      "audio": "日语 · 立体声",
+      "danmaku": true,
+      "subtitleOffset": 0,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "final-cover",
+      "route": {
+        "page": "cover",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "cover-0",
+      "dialogs": [
+        "cover"
+      ],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100
+      },
+      "subtitle": "简体中文",
+      "audio": "日语 · 立体声",
+      "danmaku": true,
+      "subtitleOffset": 0,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "final-follow",
+      "route": {
+        "page": "follow",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "anime-refresh",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100
+      },
+      "subtitle": "简体中文",
+      "audio": "日语 · 立体声",
+      "danmaku": true,
+      "subtitleOffset": 0,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "final-scan",
+      "route": {
+        "page": "scan",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "scan-scan",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100
+      },
+      "subtitle": "简体中文",
+      "audio": "日语 · 立体声",
+      "danmaku": true,
+      "subtitleOffset": 0,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "final-theme",
+      "route": {
+        "page": "theme",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "pref-theme_system",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100
+      },
+      "subtitle": "简体中文",
+      "audio": "日语 · 立体声",
+      "danmaku": true,
+      "subtitleOffset": 0,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "final-license",
+      "route": {
+        "page": "license",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "license-0",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100
+      },
+      "subtitle": "简体中文",
+      "audio": "日语 · 立体声",
+      "danmaku": true,
+      "subtitleOffset": 0,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    },
+    {
+      "name": "standalone-all-routes-assets-dpad-help",
+      "route": {
+        "page": "license",
+        "params": {}
+      },
+      "scene": "normal",
+      "font": 1,
+      "focus": "license-0",
+      "dialogs": [],
+      "panels": [],
+      "playback": {
+        "film": "nia",
+        "episode": 3,
+        "season": 1,
+        "source": "cloud115",
+        "position": 608,
+        "playing": false,
+        "controls": true,
+        "feedback": "",
+        "seeking": false
+      },
+      "settings": {
+        "player_type": "Media3 Player",
+        "auto_play_next": false,
+        "exo_proxy_range_interval_ms": 0,
+        "exo_local_proxy_mode": "自动（推荐）",
+        "mpv_proxy_range_interval_ms": 0,
+        "mpv_local_proxy_mode": "自动（推荐）",
+        "mpv_audio_output": "默认（交给 MPV）",
+        "mpv_video_sync": "默认（交给 MPV）",
+        "surface_renders": true,
+        "auto_load_same_name_subtitle": true,
+        "auto_match_subtitle": false,
+        "same_name_subtitle_priority": "",
+        "subtitle_shadow_enabled": true,
+        "auto_load_same_name_danmu": true,
+        "auto_match_danmu": true,
+        "danmu_language": "原始",
+        "danmu_update_in_choreographer": true,
+        "danmu_cloud_block": false,
+        "danmu_debug": false,
+        "hide_file": false,
+        "splash_page": true,
+        "backup_domain_enable": false,
+        "backup_domain_address": "",
+        "dark_mode": "深色",
+        "app_version": "4.2.8",
+        "developer_log_level": "INFO",
+        "app_log_enable": false,
+        "http_log_server_enable": false,
+        "http_log_server_retention_days": "7天",
+        "developer_credential_plaintext_fallback": false,
+        "cast_enabled": false,
+        "cast_confirm": true,
+        "cast_start": false,
+        "cast_password": "",
+        "theme_system": true
+      },
+      "sources": [
+        {
+          "id": "local",
+          "type": "local",
+          "name": "本地媒体库",
+          "url": "设备媒体"
+        },
+        {
+          "id": "nas",
+          "type": "smb",
+          "name": "客厅 NAS",
+          "url": "192.168.1.100",
+          "path": "Media",
+          "anonymous": true
+        },
+        {
+          "id": "cloud115",
+          "type": "cloud115",
+          "name": "115",
+          "url": "已授权",
+          "authorized": true
+        }
+      ],
+      "history": {
+        "sea:1:nas": 875,
+        "nia:3:cloud115": 608,
+        "train:7:nas": 144,
+        "space:1:local": 2100
+      },
+      "subtitle": "简体中文",
+      "audio": "日语 · 立体声",
+      "danmaku": true,
+      "subtitleOffset": 0,
+      "danmakuOffset": 0,
+      "bindings": {},
+      "blockedWords": [],
+      "folder": [],
+      "user": null,
+      "scan": [
+        "/storage/emulated/0/Movies"
+      ],
+      "common": [
+        "/storage/emulated/0/Movies"
+      ],
+      "caches": {
+        "system": 128,
+        "danmaku": 12,
+        "subtitle": 6,
+        "play": 420,
+        "font": 24,
+        "other": 2
+      },
+      "tasks": []
+    }
+  ],
+  "errors": [],
+  "requests": [],
+  "limits": [
+    "Browser fixtures only",
+    "No live service or Android/physical-TV verification",
+    "Pixel equivalence is not established for every native state"
+  ]
+}

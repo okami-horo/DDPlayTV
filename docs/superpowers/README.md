@@ -8,6 +8,7 @@
 
 | 主题 | 设计依据 | 执行状态与证据 |
 | --- | --- | --- |
+| 播放器选集：图标下标签 | 用户确认叠层图标、圆形按钮下常驻「选集」；[同步 B 原型](../../document/prototypes/tv-ui/player-bottom-refinement-prototype.html?review=remote&variant=open&layout=retain&playstyle=focus) | [E01–E06 实施与验证](plans/2026-11-11-player-episode-button.md)：Debug/test、JVM/lint/依赖/限定格式通过，8 项普通与 3 项大字号播放器回归、1 项来源导航及纯 DPAD 冒烟通过；原生截图与居中测量已查看，实体电视验收待确认 |
 | A03 容器与边框减层 | [已确认设计与 C01–C09](designs/2026-11-02-a03-container-hierarchy-design.md)；[设计重建](../../document/prototypes/tv-ui/container-hierarchy-prototype.html) | [已实施与本地验证](plans/2026-11-02-a03-container-hierarchy.md)：五工具页与番剧三个子页减层，修复大字体裁切及分集行内焦点；Debug／test、514 项 JVM／2 项既有跳过、lint／依赖／限定格式通过。普通／1.3 字体分批 16／11 项不同 AVD 场景通过；[92 张原生图与 16 组前后对比](../../document/prototypes/tv-ui/previews/container-hierarchy/native-2026-11-02/index.html)。2026-11-03 用户确认实机验收通过 |
 | A06 播放器侧栏与背景层次 | [已确认设计与 M01–M11 要求](designs/2026-11-02-a06-player-panel-layers-design.md)；[交互参考](../../document/prototypes/tv-ui/player-panel-layers-prototype.html) | [已实施与本地验证](plans/2026-11-02-a06-player-panel-layers.md)：九个右侧模板、单一遮罩及普通设置行；Debug／test、514 项 JVM／2 项既有跳过、lint／依赖／限定格式通过，普通／1.3 字体 11／7 项不同 AVD 场景通过。[原生 APK 前后与状态画廊](../../document/prototypes/tv-ui/previews/player-panel-layers/native-2026-11-02/index.html)；2026-11-03 用户确认实机验收通过 |
 | 观看记录与媒体来源分离 | [复用首页、清理虚拟来源与兼容边界及执行记录](designs/2026-11-01-watch-history-source-separation-design.md) | 已按用户授权清理历史来源创建/导航与投屏入口残留，保留记录和投屏接收；Debug/test、505 项 JVM、Debug lint/依赖/限定格式与 11 项不同 AVD 场景通过。本批验收已关闭；首页展开和旧管理动作新入口仍是未实施、未排期提案 |

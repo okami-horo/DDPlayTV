@@ -1,0 +1,260 @@
+{
+  "results": [
+    {
+      "font": "1",
+      "focus": "next",
+      "labelBounds": [
+        260,
+        767,
+        350,
+        793
+      ],
+      "nativeLabelInk": [
+        288,
+        773,
+        322,
+        789
+      ],
+      "webLabelInk": [
+        288,
+        772,
+        322,
+        789
+      ],
+      "nativeDanmakuLabelInk": [
+        1325,
+        773,
+        1377,
+        790
+      ],
+      "controlRectanglesCompared": 7,
+      "maxCoordinateDelta": 0
+    },
+    {
+      "font": "1",
+      "focus": "picker",
+      "labelBounds": [
+        260,
+        767,
+        350,
+        793
+      ],
+      "nativeLabelInk": [
+        288,
+        773,
+        322,
+        789
+      ],
+      "webLabelInk": [
+        288,
+        772,
+        322,
+        789
+      ],
+      "nativeDanmakuLabelInk": [
+        1325,
+        773,
+        1377,
+        790
+      ],
+      "controlRectanglesCompared": 7,
+      "maxCoordinateDelta": 0,
+      "iconInk": [
+        294,
+        716,
+        316,
+        740
+      ],
+      "circle": [
+        276,
+        699,
+        334,
+        757
+      ],
+      "iconCenterDelta": [
+        0,
+        0
+      ]
+    },
+    {
+      "font": "1.3",
+      "focus": "next",
+      "labelBounds": [
+        260,
+        767,
+        350,
+        796
+      ],
+      "nativeLabelInk": [
+        283,
+        775,
+        327,
+        796
+      ],
+      "webLabelInk": [
+        282,
+        770,
+        327,
+        792
+      ],
+      "nativeDanmakuLabelInk": [
+        1319,
+        775,
+        1385,
+        796
+      ],
+      "controlRectanglesCompared": 7,
+      "maxCoordinateDelta": 0
+    },
+    {
+      "font": "1.3",
+      "focus": "picker",
+      "labelBounds": [
+        260,
+        767,
+        350,
+        796
+      ],
+      "nativeLabelInk": [
+        283,
+        775,
+        327,
+        796
+      ],
+      "webLabelInk": [
+        282,
+        770,
+        327,
+        792
+      ],
+      "nativeDanmakuLabelInk": [
+        1319,
+        775,
+        1385,
+        796
+      ],
+      "controlRectanglesCompared": 7,
+      "maxCoordinateDelta": 0,
+      "iconInk": [
+        294,
+        716,
+        316,
+        740
+      ],
+      "circle": [
+        276,
+        699,
+        334,
+        757
+      ],
+      "iconCenterDelta": [
+        0,
+        0
+      ]
+    }
+  ],
+  "controlRectanglesCompared": 28,
+  "baselineHead": "001b255a6b2d489e4cefc954e6a2fb8e34a9d69f",
+  "checkedAt": "2026-11-11T03:49:11.300Z",
+  "build": "BUILD SUCCESSFUL in 6m 51s",
+  "jvm": {
+    "tests": 568,
+    "skipped": 2,
+    "failures": 0,
+    "errors": 0,
+    "passed": 566
+  },
+  "device": {
+    "api": 34,
+    "resolution": [
+      1440,
+      810
+    ],
+    "densityDpi": 240,
+    "serial": "emulator-5586",
+    "privateAdbPort": 5111,
+    "package": "com.okamihoro.ddplaytv.debug"
+  },
+  "instrumentation": {
+    "normalPlayer": 8,
+    "largeFontPlayer": 3,
+    "sourceNavigation": 1,
+    "failures": 0
+  },
+  "web": {
+    "states": 6,
+    "errors": 0,
+    "pickerBackPassed": true,
+    "singleVideoPassed": true
+  },
+  "nativeFontLineDifferences": {
+    "normalInkTopDeltaFromWeb": 1,
+    "largeInkTopDeltaFromWeb": 5,
+    "sharedNativeLabelTop": 767,
+    "description": "Native TextViews keep the existing shared label style; web has a fixed 22px line height, while native label heights are 26/29px. Picker and danmaku ink tops match at both font scales."
+  },
+  "manualDpadSmoke": {
+    "launcher": "TvSplashActivity",
+    "steps": [
+      "cold start",
+      "media library",
+      "local browser",
+      "BACK restores source focus",
+      "BACK to navigation",
+      "BACK exits"
+    ],
+    "finalForeground": "com.google.android.apps.nexuslauncher"
+  },
+  "cleanup": {
+    "CheckedAt": "2026-11-11T11:43:33+08:00",
+    "OwnedProcesses": 0,
+    "OwnedListeners": 0
+  },
+  "screenshots": [
+    {
+      "file": "native-normal/middle-play_iv.png",
+      "sha256": "523d25251c8a2d734a0f348fe735cda0198337c4911219f1f1b49140324826af"
+    },
+    {
+      "file": "native-normal/middle-video_list_iv.png",
+      "sha256": "cd9c5b7c727eee5410c651101e12383007537a02de81e9329db5873760146326"
+    },
+    {
+      "file": "native-large/middle-video_list_iv.png",
+      "sha256": "56e7d45ad12e4e9fd3afd370bd642ef71f32629738ea7185f7ea3495c849a061"
+    },
+    {
+      "file": "native-normal/single.png",
+      "sha256": "fb82250b4bb1a84b16c87ed69058adc365f5799ce79547ace09407d15bc95062"
+    },
+    {
+      "file": "native-normal/bright-normal.png",
+      "sha256": "bc4ff5e081395045c91f246b220433defdb4722fe61ce2b0f9fb395f4fbcb3bd"
+    },
+    {
+      "file": "native-normal/error-exit.png",
+      "sha256": "735370d75a8ca8c0d1298ff93b473d7d2483ff2f8ef2822fe6b9a749e572971c"
+    },
+    {
+      "file": "smoke-browser.png",
+      "sha256": "885bab6af57f3a39351d19ae9169bada82fa3cb8f8644682044c52ab96f86d1d"
+    },
+    {
+      "file": "smoke-return.png",
+      "sha256": "f8fbbb677980d541716bfb9cfacc35744c070a122b800cd5fc09d90916cb9ec5"
+    },
+    {
+      "file": "bottom-focus.png",
+      "sha256": "c0313510c7826f00152473d47498cdb7b6aba5b8590098840af9016b84429ea8"
+    }
+  ],
+  "apk": {
+    "file": "app/build/outputs/apk/debug/ddplaytv_v4.2.8-debug_arm64-v8a-debug.apk",
+    "sha256": "1c47a05951dc99f796c9ef0a02fb9ff06ec0cfa51b45dcdcbfc10eca2e5171db"
+  },
+  "limits": [
+    "Physical TV and user visual acceptance pending",
+    "Picker pressed state uses the shared inspected selector; no separate native pressed screenshot",
+    "Existing subtitle, progress quantization and focus material differences retained"
+  ]
+}

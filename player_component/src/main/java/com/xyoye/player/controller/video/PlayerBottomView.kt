@@ -58,9 +58,6 @@ class PlayerBottomView(
 
     init {
         if (resources.configuration.fontScale >= 1.3f) {
-            viewBinding.videoListIv.updateLayoutParams {
-                width = resources.getDimensionPixelSize(R.dimen.cinema_bottom_picker_width_large)
-            }
             listOf(viewBinding.audioControl, viewBinding.danmuControlIv).forEach { control ->
                 (control.parent as View).updateLayoutParams<ViewGroup.MarginLayoutParams> {
                     marginStart = resources.getDimensionPixelSize(R.dimen.cinema_bottom_track_gap_large)
@@ -343,6 +340,7 @@ class PlayerBottomView(
         viewBinding.ivNextSource.isVisible = grouped
         viewBinding.ivPreviousSource.isVisible = grouped
         viewBinding.videoListIv.isVisible = grouped
+        viewBinding.videoListContainer.isVisible = grouped
         viewBinding.episodeDivider.isVisible = grouped
         viewBinding.singleVideoHint.isVisible = !grouped
         viewBinding.ivNextSource.isEnabled = grouped && videoSource.hasNextSource()

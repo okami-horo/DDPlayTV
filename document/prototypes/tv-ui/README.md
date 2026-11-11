@@ -1,5 +1,11 @@
 # DDPlayTV 深色 UI 网页原型
 
+## 当前全部界面交互检查（2026-11-11）
+
+[打开统一检查入口](current-app/index.html)，或使用 [离线单文件](current-app/dist/DDPlayTV.html)。整合 74 个页面 / 面板入口，支持遥控器键盘导航、逐层返回、焦点恢复、示例设置保存及异常状态切换，按 F1 查看目录。运行 `node document/prototypes/tv-ui/current-app/server.cjs` 后访问 [本地预览](http://127.0.0.1:4193/current-app/)。
+
+[使用说明](current-app/README.md)与[逐页覆盖矩阵](current-app/COVERAGE.md)区分网页验证、原生视觉对照和实体 TV 验收。联网、授权、文件和播放结果为本地模拟，尚未完成全量原生逐像素对照；这个检查入口不替代下方各项用户已选设计。
+
 ## 剧集详情大画面提案（2026-11-08，已选 A）
 
 [打开设计稿](series-detail-prototype.html?review=cinema&variant=hero)。底部可切换 A「全景剧场」、B「画面与列表」及现状结构；顶部可查看缺图、多季、空态、加载、失败、长标题与 130% 字号。用户已选 A，原生实施与本地验证完成；实体电视／用户最终验收待进行。

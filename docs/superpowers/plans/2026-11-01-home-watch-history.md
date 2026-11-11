@@ -112,3 +112,28 @@
 - 本地与已安装 APK 的 SHA-256 一致：`2bbc20c0d4aecd10a5947c042b16b11945691e8f014ef8c6c451e3a6f35128b3`，替代 17:31 的旧哈希。
 
 证据目录 `.tmp/watch-history/rounding-release-delivery/` 包含 `verified-sources.json`、`build.log`、`signature.txt`、`badging.txt`、`artifact.json`、`install.log`、`package-before.txt`、`package-after.txt` 和 `installed-hash.txt`。已断开电视并关闭私有 ADB。此次仅安装与核对身份／哈希，未启动、导航、播放或重新截取详情页；不将安装成功记作真机圆角或整体体验验收。
+
+## 首页重复入口移除（2026-11-11）
+
+用户指出截图中的“浏览媒体库 ›”功能多余。本轮仅删除观看足迹标题右侧的按钮、点击监听和焦点引用；保留顶部“媒体库”导航、真正空库时的主按钮、足迹与继续播放。原生标题行保留原有 44dp 高度。同步 `index.html?variant=cinema`、`current-app/app.js` 与导出布局摘要，并重新生成独立 HTML。实施前后均已实际渲染并查看两个网页首页。
+
+| 状态 | 实现与检查 | 证据 |
+| --- | --- | --- |
+| 普通足迹／卡片聚焦 | 原生与网页均删除右侧入口；真实文件与按作品足迹保持 | `native/home-two-works.png` 已查看；识别后更新、排序及播放返回测试通过 |
+| 首次加载／空足迹 | 加载不出现旧按钮；空足迹回到可用主按钮；真正空库仍提供主浏览操作 | `native/initial-home.png`、`native/home-empty.png` 已查看；对应仪器测试通过 |
+| 网页异常／长标题 | 普通、空、加载、失败及长标题五种场景均无重复入口 | `after-browser.json`；三个键盘路径验证顶部导航、主按钮向下到足迹及空库浏览 |
+| 纯 DPAD／返回／退出 | 首页导航与内容往返、足迹播放和逐层返回、冷启动进入媒体库与退出 | 3 项 `TvMainFocusSmokeTest` 和 4 项首页足迹用例通过；冒烟取消本地来源的系统音频权限弹窗，BACK 恢复来源卡焦点，再退出到 Launcher |
+
+最终构建命令：
+
+```powershell
+./scripts/dev-env/gradlew-local.bat :app:assembleDebug :app:assembleDebugAndroidTest testDebugUnitTest lint verifyModuleDependencies :local_component:ktlintMainSourceSetCheck :app:ktlintAndroidTestSourceSetCheck -I .tmp/home-entry/verification.init.gradle --no-daemon --console=plain --continue
+```
+
+使用已有的进程级短临时目录方案 `E:/ddhe11` 和离线 Robolectric；限定格式检查只覆盖本次两份 Kotlin 文件。实际读取 `build.log` 尾部为 **BUILD SUCCESSFUL in 2m 26s**；568 项 JVM 测试为 **566 通过、2 项既有跳过、0 失败／错误**。Debug/test APK、lint、依赖治理和限定格式检查通过。
+
+只读 API 34 任务模拟器为 `emulator-5588`，私有 ADB 5113，1440×810／240dpi。首次 4 项足迹测试因缺少 `/sdcard/Download/ddplaytv-tmdb-fixture.mp4` 在准备阶段失败；补齐现有视频后，第一次播放又触发既有 `PathHelper.checkDirectory` 的封面缓存目录创建崩溃，崩溃后该目录已存在。显式准备目录后，四项重跑 **OK (4 tests)**；未改动播放器或目录代码，未确立目录崩溃的唯一原因。另三项导航测试在首轮通过，不重复计入重跑数量。
+
+网页验证包括 JS 语法、资源重新导出、独立 HTML 重打包、两个首页截图与五种场景／三条键盘路径，浏览器错误为 0。记录、原生／网页截图和失败日志均保存在 `.tmp/home-entry/`。原生与网页示例数据不同，仅核对本次入口移除与焦点；不据此声称全页像素一致。原生实施、本地构建／测试和截图检查已完成；实体 TV／用户视觉验收未进行，未递增版本或打包 Release。
+
+最终独立 HTML 也已打开并检查入口消失、浏览器错误为 0；差异空白检查通过。已关闭任务模拟器和私有 ADB，读回本次进程及 5113／5588／5589 监听均为 0；原有本机网页预览服务保留。

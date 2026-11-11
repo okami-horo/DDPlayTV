@@ -1057,7 +1057,7 @@ class PlayerPanelLayersInstrumentedTest {
                     for (action in allActions) {
                         val view = activity.findViewById<View>(action)
                         val rect = bounds(view)
-                        if (action in allActions.take(3)) {
+                        if (action in allActions.take(4)) {
                             assertEquals("Transport focus must be circular", view.width, view.height)
                             assertEquals(activity.findViewById<View>(PlayerR.id.play_iv).width, view.width)
                         }
@@ -1068,6 +1068,13 @@ class PlayerPanelLayersInstrumentedTest {
                         assertTrue(view.getGlobalVisibleRect(visible))
                         assertTrue("Actions must not be clipped", visible.width() >= rect.width() && visible.height() >= rect.height())
                     }
+                    val pickerLabel = activity.findViewById<TextView>(PlayerR.id.video_list_label)
+                    val danmuLabel = activity.findViewById<TextView>(PlayerR.id.danmu_control_label)
+                    assertTrue("The episode label must remain visible while navigating", pickerLabel.isShown)
+                    assertEquals("选集", pickerLabel.text.toString())
+                    assertEquals(bounds(danmuLabel).top, bounds(pickerLabel).top)
+                    assertEquals(danmuLabel.textSize, pickerLabel.textSize, .001f)
+                    assertEquals(danmuLabel.currentTextColor, pickerLabel.currentTextColor)
                     val caption = activity.findViewById<TextView>(PlayerR.id.transport_focus_label)
                     if (id in allActions.take(3)) {
                         assertTrue(caption.isShown)
@@ -1125,6 +1132,8 @@ class PlayerPanelLayersInstrumentedTest {
                     assertFalse(it.findViewById<View>(id).isShown)
                 }
                 assertTrue(it.findViewById<View>(PlayerR.id.single_video_hint).isShown)
+                assertFalse(it.findViewById<View>(PlayerR.id.video_list_container).isShown)
+                assertFalse(it.findViewById<View>(PlayerR.id.video_list_label).isShown)
             }
             captureBottom(scenario, "single")
             key(KeyEvent.KEYCODE_DPAD_RIGHT)
@@ -1270,6 +1279,7 @@ class PlayerPanelLayersInstrumentedTest {
                 PlayerR.id.iv_previous_source,
                 PlayerR.id.iv_next_source,
                 PlayerR.id.video_list_iv,
+                PlayerR.id.video_list_label,
                 PlayerR.id.subtitle_control_iv,
                 PlayerR.id.audio_control,
                 PlayerR.id.danmu_control_iv

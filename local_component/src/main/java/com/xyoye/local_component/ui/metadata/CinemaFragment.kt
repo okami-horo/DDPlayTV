@@ -72,9 +72,6 @@ class CinemaFragment :
             )
             adapter = history
         }
-        dataBinding.filterAll.setOnClickListener {
-            parentFragmentManager.setFragmentResult(RouteTable.App.CinemaNavigation, androidx.core.os.bundleOf("page" to "library"))
-        }
         dataBinding.heroPlay.setOnClickListener {
             val entry = current.history.firstOrNull()
             if (entry != null) {
@@ -188,9 +185,7 @@ class CinemaFragment :
         binding.continueTitle.isVisible = true
         binding.empty.isVisible = recent.isEmpty()
         binding.empty.text = "从媒体库添加来源，开始你的大屏时光。"
-        listOf(binding.heroPlay, binding.filterAll).forEach {
-            it.nextFocusDownId = if (recent.isNotEmpty()) binding.continueWatching.id else it.id
-        }
+        binding.heroPlay.nextFocusDownId = if (recent.isNotEmpty()) binding.continueWatching.id else binding.heroPlay.id
     }
 
     private fun openCard(
@@ -222,7 +217,7 @@ class CinemaFragment :
 
     override fun requestDefaultDpadFocus(): Boolean {
         val binding = bindingOrNull ?: return false
-        return (if (binding.heroPlay.isVisible) binding.heroPlay else binding.filterAll).requestFocus()
+        return binding.heroPlay.requestFocus()
     }
 
     override fun onDestroyView() {

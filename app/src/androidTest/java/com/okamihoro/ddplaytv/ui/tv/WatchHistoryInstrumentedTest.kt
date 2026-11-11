@@ -510,7 +510,7 @@ class WatchHistoryInstrumentedTest {
         detail { _, page -> assertEquals(R.id.resume, page.currentFocus?.id) }
     }
 
-    @Test fun unidentifiedHistoryStillPlaysItsOwnFileAndEmptyHomeHasALibraryAction() {
+    @Test fun unidentifiedHistoryStillPlaysItsOwnFileAndEmptyHomeRestoresHeroFocus() {
         val old = PlayerConfig.getUsePlayerType()
         PlayerConfig.putUsePlayerType(PlayerType.TYPE_EXO_PLAYER.value)
         val asset = assets.getValue(1 to 3)
@@ -533,7 +533,7 @@ class WatchHistoryInstrumentedTest {
                 runBlocking { db.getPlayHistoryDao().deleteByStorageId(library.id) }
                 await("Real empty history") { homeCards(home).isEmpty() && home.findViewById<TextView>(R.id.empty).text.startsWith("从媒体库") }
                 assertEquals(R.id.hero_play, home.currentFocus?.id)
-                assertTrue(home.findViewById<View>(R.id.filter_all).isShown)
+                assertTrue(home.findViewById<View>(R.id.hero_play).isEnabled)
                 screenshot("home-empty")
             }
         } finally {
