@@ -117,7 +117,7 @@ class VideoStorage(
             ?.folderPath
             .toFile()
             ?.listFiles()
-            ?.filter { it.isFile && isSubtitleFile(it.absolutePath) }
+            ?.filter { it.isFile && isSubtitleFile(it) }
             ?.run { SubtitleFinder.preferred(this, file.fileName()) { getFileName(it) } }
             ?.absolutePath
 

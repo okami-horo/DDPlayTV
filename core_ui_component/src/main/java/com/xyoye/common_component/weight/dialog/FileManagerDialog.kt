@@ -32,6 +32,12 @@ import com.xyoye.core_ui_component.databinding.ItemFileManagerPathBinding
 import com.xyoye.data_component.bean.FileManagerBean
 import com.xyoye.data_component.bean.FilePathBean
 import com.xyoye.data_component.enums.FileManagerAction
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
@@ -52,6 +58,26 @@ class FileManagerDialog(
     private var currentDirPath = mRootPath
 
     private val mPathData = arrayListOf<FilePathBean>()
+    private val directoryScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var directoryJob: Job? = null
+    private var directoryRevision = 0L
+
+    override fun dismiss() {
+        directoryRevision++
+        directoryJob?.cancel()
+        super.dismiss()
+    }
+
+    private fun loadDirectory(directory: File) {
+        directoryJob?.cancel()
+        val revision = ++directoryRevision
+        setFileData(mutableListOf())
+        directoryJob =
+            directoryScope.launch {
+                val files = withContext(Dispatchers.IO) { getDirectoryChildData(directory) }
+                if (revision == directoryRevision) setFileData(files)
+            }
+    }
 
     override fun getChildLayoutId() = R.layout.dialog_file_manager
 
@@ -225,7 +251,7 @@ class FileManagerDialog(
         binding.pathRv.setData(mPathData)
         binding.pathRv.scrollToPosition(mPathData.size - 1)
 
-        setFileData(getDirectoryChildData(directory))
+        loadDirectory(directory)
     }
 
     /**
@@ -250,7 +276,7 @@ class FileManagerDialog(
         binding.pathRv.setData(mPathData)
         binding.pathRv.scrollToPosition(mPathData.size - 1)
 
-        setFileData(getDirectoryChildData(directory))
+        loadDirectory(directory)
     }
 
     /**
@@ -305,7 +331,7 @@ class FileManagerDialog(
 
             FileManagerAction.ACTION_SELECT_DANMU -> isDanmuFile(filePath)
 
-            FileManagerAction.ACTION_SELECT_SUBTITLE -> isSubtitleFile(filePath)
+            FileManagerAction.ACTION_SELECT_SUBTITLE -> isSubtitleFile(File(filePath))
 
             FileManagerAction.ACTION_SELECT_AUDIO -> isAudioFile(filePath)
 

@@ -396,31 +396,70 @@ class MpvNativeBridge {
         }
     }
 
-    suspend fun loadExternalSubtitle(path: String): Boolean =
-        suspendCancellableCoroutine { continuation ->
+    suspend fun loadExternalSubtitle(path: String): Boolean {
+        var commit: () -> Unit = {}
+        return suspendCancellableCoroutine<Boolean> { continuation ->
             val revision = externalSubtitleRevision.incrementAndGet()
-            continuation.invokeOnCancellation {
-                externalSubtitleRevision.compareAndSet(revision, revision + 1)
-                enqueue {
-                    if (externalSubtitleOwnerRevision == revision) removeExternalSubtitle(it)
+            val source = sourceRevision
+            var candidate: Int? = null
+            var previousId: Int? = null
+            var previousSid = "no"
+            var previousOwner = 0L
+            val rollback: (PlezyMpvSession, Boolean) -> Unit = { player, restoreSelection ->
+                if (source == sourceRevision) {
+                    val id = candidate
+                    if (externalSubtitleOwnerRevision == revision) {
+                        externalSubtitleId = previousId
+                        externalSubtitleOwnerRevision = previousOwner
+                        if (restoreSelection) player.setProperty("sid", previousSid)
+                    }
+                    if (id != null && tracks.any { it.external && it.id == id }) player.command("sub-remove", id.toString())
+                    candidate = null
+                    refreshTracks(player)
                 }
+            }
+            continuation.invokeOnCancellation {
+                val cancelledCurrent = externalSubtitleRevision.compareAndSet(revision, revision + 1)
+                enqueue(onResult = {}) { rollback(it, cancelledCurrent && externalSubtitleRevision.get() == revision + 1) }
             }
             var loaded = false
             enqueue(onResult = { success ->
-                if (continuation.isActive) continuation.resume(success && loaded && revision == externalSubtitleRevision.get())
+                val accepted = success && loaded && revision == externalSubtitleRevision.get() && continuation.isActive
+                if (accepted) {
+                    commit = {
+                        enqueue(onResult = {}) { player ->
+                            if (source == sourceRevision &&
+                                previousId != null &&
+                                previousId != externalSubtitleId &&
+                                tracks.any { it.external && it.id == previousId }
+                            ) {
+                                player.command("sub-remove", previousId.toString())
+                                refreshTracks(player)
+                            }
+                        }
+                    }
+                } else {
+                    enqueue(onResult = {}) { rollback(it, externalSubtitleRevision.get() == revision) }
+                }
+                if (continuation.isActive) continuation.resume(accepted)
             }) { player ->
                 if (revision != externalSubtitleRevision.get()) return@enqueue
-                removeExternalSubtitle(player)
+                previousId = externalSubtitleId
+                previousOwner = externalSubtitleOwnerRevision
+                previousSid = tracks.firstOrNull { it.type == TrackType.SUBTITLE && it.selected }?.id?.toString() ?: "no"
                 val previousIds = tracks.filter { it.type == TrackType.SUBTITLE }.map { it.id }.toSet()
                 player.command("sub-add", nativePath(path), "auto")
                 refreshTracks(player)
                 val added =
                     tracks.firstOrNull { it.type == TrackType.SUBTITLE && it.external && it.id !in previousIds }
                         ?: error("mpv did not load the external subtitle")
+                candidate = added.id
+                // Auto normally preserves sid; pin it while validating the candidate as well.
+                player.setProperty("sid", previousSid)
                 externalSubtitleId = added.id
                 externalSubtitleOwnerRevision = revision
                 if (revision != externalSubtitleRevision.get()) {
-                    removeExternalSubtitle(player)
+                    rollback(player, false)
                     return@enqueue
                 }
                 try {
@@ -428,11 +467,16 @@ class MpvNativeBridge {
                     refreshTracks(player)
                     loaded = true
                 } catch (error: Exception) {
-                    removeExternalSubtitle(player)
+                    rollback(player, externalSubtitleRevision.get() == revision)
                     throw error
                 }
             }
+        }.also {
+            // A cancellable continuation may be cancelled after resume, before delivery.
+            // Keep the previous track until the caller actually receives this result.
+            if (it) commit()
         }
+    }
 
     fun clearExternalSubtitle() {
         externalSubtitleRevision.incrementAndGet()
@@ -442,6 +486,7 @@ class MpvNativeBridge {
     private fun removeExternalSubtitle(player: PlezyMpvSession) {
         val id = externalSubtitleId ?: return
         externalSubtitleId = null
+        externalSubtitleOwnerRevision = 0L
         player.command("sub-remove", id.toString())
         refreshTracks(player)
     }

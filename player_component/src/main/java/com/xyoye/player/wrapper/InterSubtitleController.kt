@@ -7,6 +7,8 @@ import com.xyoye.subtitle.MixedSubtitle
  */
 
 interface InterSubtitleController : InterVideoTrack {
+    fun sharesKernelSubtitleSelection(): Boolean = false
+
     /**
      * 更新字幕偏移时间
      */

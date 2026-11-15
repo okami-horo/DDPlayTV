@@ -51,10 +51,14 @@ class ControlWrapper(
         track: VideoTrackBean,
         onAdded: (VideoTrackBean) -> Unit
     ): Boolean {
+        var completed = false
         val complete: (VideoTrackBean) -> Unit = { added ->
-            selectTrack(added)
-            mController.setTrackAdded(added)
-            onAdded(added)
+            if (!completed) {
+                completed = true
+                selectTrack(added)
+                mController.setTrackAdded(added)
+                onAdded(added)
+            }
         }
         if (mVideoPlayer.supportAddTrack(track)) {
             return mVideoPlayer.addTrack(track, complete)
@@ -62,18 +66,11 @@ class ControlWrapper(
         // 如果视频播放器支持添加轨道，则直接添加
         // 否则由支持轨道的控制器添加
         val trackType = track.type
-        val added =
-            when {
-                mSubtitleController.supportAddTrack(trackType) -> mSubtitleController.addTrack(track)
-                mDanmuController.supportAddTrack(trackType) -> mDanmuController.addTrack(track)
-                else -> false
-            }
-
-        if (added) {
-            // 添加轨道成功，设置轨道选中
-            complete(track)
+        return when {
+            mSubtitleController.supportAddTrack(trackType) -> mSubtitleController.addTrack(track, complete)
+            mDanmuController.supportAddTrack(trackType) -> mDanmuController.addTrack(track, complete)
+            else -> false
         }
-        return added
     }
 
     override fun getTracks(type: TrackType): List<VideoTrackBean> {
@@ -116,7 +113,9 @@ class ControlWrapper(
             }
 
             mSubtitleController.supportAddTrack(trackType) -> {
-                mVideoPlayer.deselectTrack(trackType)
+                if (!mSubtitleController.sharesKernelSubtitleSelection()) {
+                    mVideoPlayer.deselectTrack(trackType)
+                }
                 mSubtitleController.selectTrack(track)
             }
 

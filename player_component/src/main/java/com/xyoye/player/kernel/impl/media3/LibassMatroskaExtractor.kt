@@ -77,6 +77,22 @@ private class FontAttachmentExtractor(
     private var attachmentData: ByteArray? = null
     private var compression: Long? = null
     private val compressedTextTracks = mutableMapOf<Int, ByteArray?>()
+    private var skippedBlocks = 0
+    private var skippedBlockGroup = false
+
+    private fun skipped(
+        track: Int,
+        reason: String
+    ) {
+        skippedBlocks++
+        if (skippedBlocks <= 3 || skippedBlocks % 50 == 0) {
+            LogFacade.w(
+                LogModule.PLAYER,
+                "LibassMatroskaExtractor",
+                "Subtitle block skipped track=$track reason=$reason count=$skippedBlocks"
+            )
+        }
+    }
 
     override fun isLevel1Element(id: Int): Boolean = id == ID_ATTACHMENTS || super.isLevel1Element(id)
 
@@ -94,6 +110,7 @@ private class FontAttachmentExtractor(
         contentSize: Long
     ) {
         super.startMasterElement(id, contentPosition, contentSize)
+        if (id == ID_BLOCK_GROUP) skippedBlockGroup = false
         if (id == ID_TRACK_ENTRY) compression = null
         // ContentCompAlgo is optional and defaults to zlib, not header stripping.
         if (id == ID_CONTENT_COMPRESSION) compression = 0
@@ -133,29 +150,51 @@ private class FontAttachmentExtractor(
         contentSize: Int,
         input: ExtractorInput
     ) {
+        if (id == ID_BLOCK_ADDITIONAL && skippedBlockGroup) {
+            input.skipFully(contentSize)
+            return
+        }
         if ((id == ID_BLOCK || id == ID_SIMPLE_BLOCK) && compressedTextTracks.isNotEmpty()) {
             val first = ByteArray(8)
             input.peekFully(first, 0, 1)
             val vintSize = Integer.numberOfLeadingZeros(first[0].toInt() and 0xFF) - 23
             try {
-                if (vintSize in 1..8 && vintSize + 3 < contentSize) {
+                if (vintSize in 1..8 && vintSize + 3 <= contentSize) {
                     input.peekFully(first, 1, vintSize - 1)
                     var number = (first[0].toInt() and (0xFF ushr vintSize)).toLong()
                     for (index in 1 until vintSize) number = (number shl 8) or (first[index].toLong() and 0xFF)
                     if (number <= Int.MAX_VALUE && compressedTextTracks.containsKey(number.toInt())) {
-                        if (contentSize > MAX_TEXT_BYTES) throw malformed("Compressed subtitle block exceeds limit")
+                        if (contentSize > MAX_TEXT_BYTES) {
+                            input.resetPeekPosition()
+                            input.skipFully(contentSize)
+                            skippedBlockGroup = id == ID_BLOCK
+                            skipped(number.toInt(), "compressed size limit")
+                            return
+                        }
                         val block = ByteArray(contentSize)
                         input.resetPeekPosition()
                         input.readFully(block, 0, block.size)
                         val headerSize = vintSize + 3
-                        if (block[headerSize - 1].toInt() and 0x06 != 0) throw malformed("Laced compressed subtitle block")
+                        if (block[headerSize - 1].toInt() and 0x06 != 0) {
+                            skippedBlockGroup = id == ID_BLOCK
+                            skipped(number.toInt(), "compressed text lacing")
+                            return
+                        }
                         val prefix = compressedTextTracks[number.toInt()]
                         val payload =
-                            if (prefix == null) {
-                                inflate(block, headerSize)
-                            } else {
-                                if (prefix.size > MAX_TEXT_BYTES - block.size) throw malformed("Stripped subtitle exceeds limit")
-                                prefix + block.copyOfRange(headerSize, block.size)
+                            try {
+                                if (prefix == null) {
+                                    inflate(block, headerSize)
+                                } else {
+                                    if (prefix.size > MAX_TEXT_BYTES - block.size) throw malformed("Stripped subtitle exceeds limit")
+                                    prefix + block.copyOfRange(headerSize, block.size)
+                                }
+                            } catch (error: ParserException) {
+                                skippedBlockGroup = id == ID_BLOCK
+                                // The real input is already fully consumed. Upstream has not seen this
+                                // block, so its START state makes BlockGroup completion a no-op.
+                                skipped(number.toInt(), error.message.orEmpty())
+                                return
                             }
                         val rewritten = block.copyOf(headerSize) + payload
                         super.binaryElement(id, rewritten.size, byteInput(rewritten))
@@ -196,6 +235,7 @@ private class FontAttachmentExtractor(
             }
         }
         super.endMasterElement(id)
+        if (id == ID_BLOCK_GROUP) skippedBlockGroup = false
         if (id != ID_ATTACHED_FILE) return
         val data = attachmentData ?: return
         attachmentData = null
@@ -221,6 +261,8 @@ private class FontAttachmentExtractor(
         timeUs: Long
     ) {
         discardPendingFont()
+        skippedBlocks = 0
+        skippedBlockGroup = false
         super.seek(position, timeUs)
     }
 
@@ -229,6 +271,8 @@ private class FontAttachmentExtractor(
         private const val ID_CONTENT_COMPRESSION = 0x5034
         private const val ID_CONTENT_COMPRESSION_ALGORITHM = 0x4254
         private const val ID_BLOCK = 0xA1
+        private const val ID_BLOCK_GROUP = 0xA0
+        private const val ID_BLOCK_ADDITIONAL = 0xA5
         private const val ID_SIMPLE_BLOCK = 0xA3
         private const val MAX_TEXT_BYTES = 16 * 1024 * 1024
         private val TEXT_CODECS = setOf("S_TEXT/ASS", "S_TEXT/SSA", "S_TEXT/UTF8", "S_TEXT/WEBVTT")

@@ -16,6 +16,7 @@ class MpvSubtitleRendererBackend(
     private val bridge: MpvNativeBridge
 ) : SubtitleRenderer {
     override val backend = SubtitleRendererBackend.MPV_NATIVE
+    override val sharesKernelSelection = true
     private var environment: SubtitleRenderEnvironment? = null
     private var overlay: SubtitleSurfaceOverlay? = null
     private var released = false

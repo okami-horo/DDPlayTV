@@ -11,6 +11,7 @@ import com.xyoye.subtitle.MixedSubtitle
 @UnstableApi
 interface SubtitleRenderer {
     val backend: SubtitleRendererBackend
+    val sharesKernelSelection: Boolean get() = false
 
     fun bind(environment: SubtitleRenderEnvironment)
 

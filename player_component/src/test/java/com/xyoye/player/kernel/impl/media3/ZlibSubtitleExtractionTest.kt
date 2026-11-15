@@ -3,7 +3,6 @@ package com.xyoye.player.kernel.impl.media3
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
-import androidx.media3.common.ParserException
 import androidx.media3.common.util.ParsableByteArray
 import androidx.media3.extractor.Extractor
 import androidx.media3.extractor.PositionHolder
@@ -135,24 +134,55 @@ class ZlibSubtitleExtractionTest {
         }
     }
 
-    @Test(expected = ParserException::class)
-    fun corruptZlib_isRejectedWithoutReturningBinaryText() {
-        extractData(mkv(0, byteArrayOf(1, 2, 3)))
+    @Test
+    fun corruptZlib_isSkippedAndFollowingBlockGroupsKeepTheirTimes() {
+        val expected = extract(null).filterIndexed { index, _ -> index != 1 }
+        assertEquals(expected, extractData(mkv(0, byteArrayOf(1, 2, 3), badIndex = 1), 2))
     }
 
-    @Test(expected = ParserException::class)
-    fun excessiveInflation_isBounded() {
+    @Test
+    fun corruptSimpleBlock_isSkippedAndFollowingSubtitlesSurvive() {
+        val expected = extractData(mkv(null, simple = true)).filterIndexed { index, _ -> index != 1 }
+        assertEquals(expected, extractData(mkv(0, byteArrayOf(1, 2, 3), badIndex = 1, simple = true), 2))
+    }
+
+    @Test
+    fun skippedGroupConsumesItsAdditionsAndDoesNotContaminateTheNextGroup() {
+        assertEquals(
+            extract(null).filterIndexed { index, _ -> index != 1 },
+            extractData(mkv(0, byteArrayOf(1, 2, 3), badIndex = 1, additions = true), 2)
+        )
+    }
+
+    @Test
+    fun lacedOrOversizedTextBlocksAreDiscardedWithinTheirElementBoundary() {
+        val expected = extract(null).filterIndexed { index, _ -> index != 1 }
+        assertEquals(expected, extractData(mkv(0, badIndex = 1, laced = true), 2))
+        assertEquals(expected, extractData(mkv(0, ByteArray(16 * 1024 * 1024 + 1), badIndex = 1), 2))
+    }
+
+    @Test(expected = java.io.EOFException::class)
+    fun truncatedRealInputIsNotConvertedIntoSuccessfulRecovery() {
+        val bytes = mkv(0)
+        extractData(bytes.copyOf(bytes.size - 2))
+    }
+
+    @Test
+    fun excessiveInflation_isBoundedWithoutLosingFollowingSubtitles() {
         val bomb =
             ByteArrayOutputStream()
                 .also { stream ->
                     DeflaterOutputStream(stream).use { it.write(ByteArray(17 * 1024 * 1024) { 65 }) }
                 }.toByteArray()
-        extractData(mkv(0, bomb))
+        assertEquals(extract(null).filterIndexed { index, _ -> index != 1 }, extractData(mkv(0, bomb, badIndex = 1), 2))
     }
 
     private fun extract(compression: Int?): List<Pair<Long, String>> = extractData(mkv(compression))
 
-    private fun extractData(data: ByteArray): List<Pair<Long, String>> {
+    private fun extractData(
+        data: ByteArray,
+        count: Int = 3
+    ): List<Pair<Long, String>> {
         val extractor = LibassMatroskaExtractor(NoFonts)
         val output = FakeExtractorOutput()
         val input = FakeExtractorInput.Builder().setData(data).build()
@@ -162,7 +192,7 @@ class ZlibSubtitleExtractionTest {
                 // Use the real EBML reader and text sample assembly, including NUL trimming.
             }
             val track = output.trackOutputs.valueAt(0)
-            assertEquals(3, track.sampleCount)
+            assertEquals(count, track.sampleCount)
             return (0 until track.sampleCount).map { index ->
                 track.getSampleTimeUs(index) to String(track.getSampleData(index), Charsets.UTF_8)
             }
@@ -173,7 +203,11 @@ class ZlibSubtitleExtractionTest {
 
     private fun mkv(
         compression: Int?,
-        payloadOverride: ByteArray? = null
+        payloadOverride: ByteArray? = null,
+        badIndex: Int? = null,
+        simple: Boolean = false,
+        additions: Boolean = false,
+        laced: Boolean = false
     ): ByteArray {
         val header = "[Script Info]\nScriptType: v4.00+\n[V4+ Styles]\n[Events]\n"
         val encoding =
@@ -203,7 +237,7 @@ class ZlibSubtitleExtractionTest {
                 .map { index ->
                     val text = "0,0,Default,,0,0,0,,SUBTITLE $index 简体繁體 with enough text to exercise deflate"
                     val payload =
-                        payloadOverride ?: when (compression) {
+                        payloadOverride?.takeIf { badIndex == null || badIndex == index } ?: when (compression) {
                             -1, 0 ->
                                 ByteArrayOutputStream()
                                     .also { stream ->
@@ -213,11 +247,30 @@ class ZlibSubtitleExtractionTest {
                             else -> text.toByteArray()
                         }
                     val time = index * 2000
-                    element(
-                        0xA0,
-                        element(0xA1, byteArrayOf(0x81.toByte(), (time shr 8).toByte(), time.toByte(), 0) + payload) +
-                            element(0x9B, byteArrayOf(0x07, 0xD0.toByte()))
-                    )
+                    val flags =
+                        if (laced && index == badIndex) {
+                            0x02
+                        } else if (simple) {
+                            0x80
+                        } else {
+                            0
+                        }
+                    val block = byteArrayOf(0x81.toByte(), (time shr 8).toByte(), time.toByte(), flags.toByte()) + payload
+                    if (simple) {
+                        element(0xA3, block)
+                    } else {
+                        element(
+                            0xA0,
+                            element(0xA1, block) +
+                                element(0x9B, byteArrayOf(0x07, 0xD0.toByte())) +
+                                if (additions && index == badIndex) {
+                                    element(0x75A1, element(0xA6, element(0xEE, byteArrayOf(1)) + element(0xA5, byteArrayOf(0, 0, 0, 0)))) +
+                                        element(0xFB, byteArrayOf(0)) + element(0x75A2, byteArrayOf(1))
+                                } else {
+                                    byteArrayOf()
+                                }
+                        )
+                    }
                 }.fold(byteArrayOf()) { all, block -> all + block }
         return element(
             0x18538067,

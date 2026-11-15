@@ -25,10 +25,14 @@ import java.util.Locale
 val supportSubtitleExtension =
     arrayOf(
         "ass",
+        "ssa",
         "scc",
         "stl",
         "srt",
+        "vtt",
         "ttml",
+        "dfxp",
+        "xml",
     )
 
 val supportAudioExtension =

@@ -40,6 +40,7 @@ dependencies {
     ksp(Dependencies.Square.moshi_codegen)
 
     testImplementation(Dependencies.Testing.robolectric)
+    testImplementation(Dependencies.Kotlin.coroutines_test)
 }
 
 android {

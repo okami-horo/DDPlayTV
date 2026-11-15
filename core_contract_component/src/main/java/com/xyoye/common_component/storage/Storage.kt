@@ -74,6 +74,12 @@ interface Storage {
      */
     suspend fun cacheSubtitle(file: StorageFile): String?
 
+    /** Recover an existing binding by its exact filename, without applying discovery preferences. */
+    suspend fun recoverSubtitle(
+        file: StorageFile,
+        name: String
+    ): String? = null
+
     /**
      * 获取网络请求头
      */

@@ -1,6 +1,6 @@
 # Media3 字幕逻辑完善
 
-**当前状态（2026-11-08）：用户确认 115 原视频的 Media3 无字幕问题已经修复，原问题已关闭。字幕管线、功能修复及 Atlas 已完成本地实施与验证；压缩字幕局部失败容错仍是独立待办。**
+**当前状态（2026-11-15）：用户确认的 115 原视频问题继续保持关闭。字幕管线、功能修复及 Atlas 已完成本地实施与验证；压缩字幕局部失败容错已由 [R07 修复与验证](2026-11-15-subtitle-pipeline-repairs.md)完成。下文保留各阶段原始范围与证据，实体电视验收另计。**
 
 <a id="original-115-user-closeout-2026-11-08"></a>
 
@@ -8,7 +8,7 @@
 
 用户明确反馈：“115 原视频的 Media3 无字幕问题已经修复”。据此关闭原问题，不再要求该片复测或继续追查根因。本次仅更新记录，没有新增构建、自动化测试或电视操作；用户未指定本次确认对应的 APK 哈希，不能据此补写交付记录或认定其他页面、格式与性能均已验收。
 
-下文按日期保留此前失败复测、实现和验证记录，其中原片“待复测／未关闭”的表述属于当时状态，现由本节覆盖。历史调查没有确认该片压缩方式及唯一根因，关闭问题不改变这些证据边界。压缩字幕局部容错仍按[独立待办](#compressed-subtitle-error-tolerance-todo-2026-11-04)跟踪。
+下文按日期保留此前失败复测、实现和验证记录，其中原片“待复测／未关闭”的表述属于当时状态，现由本节覆盖。历史调查没有确认该片压缩方式及唯一根因，关闭问题不改变这些证据边界。压缩字幕局部容错的[原始待办](#compressed-subtitle-error-tolerance-todo-2026-11-04)已由 2026-11-15 的 R07 账本接续完成。
 
 原目标是排查字幕设计并参考成熟项目完善实现；此前内嵌 ASS 无字幕的[诊断记录](../../../document/player/subtitle-rendering.md#media3-embedded-ass-diagnosis)继续保留。Plezy [按格式分流、统一轨道管理的方案](#plezy-subtitle-implementation-2026-11-04)已实施，取代早期“内嵌默认全部原生”的建议。
 
@@ -383,11 +383,11 @@ UI、Off 隐藏并保留选中轨、CHS/CHT 命名、既有设置和 mpv 原生�
 
 ## 待办：压缩字幕局部失败容错（2026-11-04）
 
-- [ ] 调整 Media3 的压缩字幕异常处理，让可隔离的坏字幕事件尽量不影响音视频继续播放。
+- [x] 调整 Media3 的压缩字幕异常处理，让可隔离的坏字幕事件尽量不影响音视频继续播放；2026-11-15 实施与本地验证见 [R07 账本](2026-11-15-subtitle-pipeline-repairs.md)。
 
-**状态：用户要求记录为待办，尚未实施。** 保留当前公开接口接入方案；本项不涉及替换提取器架构、GPU 渲染优化或再次操作电视。
+**状态更新（2026-11-15）：用户授权后已实施并完成本地验证。** 通过公开接口验证 SimpleBlock/BlockGroup 状态，隔离可恢复的字幕内容错误，保留真实 IO/容器失败及资源上限；真实音视频前进与后续字幕回归通过。下文源码描述保留登记时基线，当前实现与证据以 R07 账本为准；没有操作实体电视。
 
-源码核对基线为 `a33dd791a` 工作区 / Media3 `1.11.1`：[LibassMatroskaExtractor](../../../player_component/src/main/java/com/xyoye/player/kernel/impl/media3/LibassMatroskaExtractor.kt) 对损坏、超限及压缩文字 lacing 直接抛出 `ParserException`，现有 [ZlibSubtitleExtractionTest](../../../player_component/src/test/java/com/xyoye/player/kernel/impl/media3/ZlibSubtitleExtractionTest.kt) 也按拒绝输入断言。从调用路径判断，局部字幕错误可能升级为整段视频播放错误；尚未用含音视频的坏字幕样本验证这一影响。
+登记时源码核对基线为 `a33dd791a` 工作区 / Media3 `1.11.1`：[LibassMatroskaExtractor](../../../player_component/src/main/java/com/xyoye/player/kernel/impl/media3/LibassMatroskaExtractor.kt) 当时对损坏、超限及压缩文字 lacing 直接抛出 `ParserException`，[ZlibSubtitleExtractionTest](../../../player_component/src/test/java/com/xyoye/player/kernel/impl/media3/ZlibSubtitleExtractionTest.kt) 当时也按拒绝输入断言。从调用路径判断，局部字幕错误可能升级为整段视频播放错误；登记时尚未用含音视频的坏字幕样本验证这一影响。
 
 参考固定 Plezy 提交的 [ZlibMatroskaExtractor](https://github.com/edde746/plezy/blob/1dd75b3e5e95913cdaa5b8c22911490e72dfb7c5/android/app/src/main/kotlin/com/edde746/plezy/exoplayer/ZlibMatroskaExtractor.kt)：解压失败时记录日志，将原块交回 Media3。借鉴其保护播放连续性的容错方向；原块透传不代表字幕恢复，也不能保证后续不报错。安全跳过坏事件或隔离问题字幕轨的具体方式，需验证上游 Block/BlockGroup 状态后确定。
 

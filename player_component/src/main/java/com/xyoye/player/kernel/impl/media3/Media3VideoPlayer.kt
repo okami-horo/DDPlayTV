@@ -8,6 +8,7 @@ import android.view.Surface
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
@@ -423,7 +424,15 @@ class Media3VideoPlayer(
                     throw cancelled
                 } catch (error: Exception) {
                     LogFacade.w(LogModule.PLAYER, "PlayerSubtitle", "External subtitle load failed: ${error.javaClass.simpleName}")
-                    ToastCenter.showOriginalToast("加载字幕失败，请检查文件格式和内容")
+                    ToastCenter.showOriginalToast(
+                        if (mimeType ==
+                            MimeTypes.APPLICATION_SUBRIP
+                        ) {
+                            "加载字幕失败，请检查文件内容，或转存为 UTF-8"
+                        } else {
+                            "加载字幕失败，请检查文件格式和内容"
+                        }
+                    )
                 } finally {
                     if (subtitleLoadRevision == revision) subtitleLoadJob = null
                 }

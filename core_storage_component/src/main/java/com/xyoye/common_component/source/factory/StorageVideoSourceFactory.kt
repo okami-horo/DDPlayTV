@@ -1,6 +1,8 @@
 package com.xyoye.common_component.source.factory
 
 import android.net.Uri
+import android.widget.Toast
+import com.xyoye.common_component.base.app.BaseApplication
 import com.xyoye.common_component.config.DanmuConfig
 import com.xyoye.common_component.config.PlayerConfig
 import com.xyoye.common_component.config.SubtitleConfig
@@ -13,8 +15,10 @@ import com.xyoye.common_component.storage.transport.PlaybackTransportFactory
 import com.xyoye.common_component.storage.transport.PlaybackTransportLease
 import com.xyoye.common_component.storage.transport.TransportAcquisitionResult
 import com.xyoye.common_component.storage.transport.releaseTransportResources
+import com.xyoye.common_component.utils.PathHelper
 import com.xyoye.common_component.utils.getDirPath
 import com.xyoye.common_component.utils.isFileExist
+import com.xyoye.common_component.utils.subtitle.RemoteSubtitleCache
 import com.xyoye.data_component.bean.LocalDanmuBean
 import com.xyoye.data_component.bean.PlaybackProfile
 import com.xyoye.data_component.bean.PlaybackProfileSource
@@ -177,7 +181,7 @@ object StorageVideoSourceFactory {
         return null
     }
 
-    private suspend fun getSubtitlePath(
+    internal suspend fun getSubtitlePath(
         file: StorageFile,
         storage: Storage
     ): String? {
@@ -186,8 +190,29 @@ object StorageVideoSourceFactory {
         // 从播放记录读取字幕（若文件已不存在，则忽略并尝试重新匹配/缓存）
         val historySubtitlePath = file.playHistory?.subtitlePath?.takeIf { it.isNotBlank() }
         if (historySubtitlePath != null) {
-            if (isFileExist(historySubtitlePath)) {
-                return normalizeFileScheme(historySubtitlePath)
+            val normalized = normalizeFileScheme(historySubtitlePath)
+            val legacyName =
+                if (!normalized.startsWith("content://")) {
+                    RemoteSubtitleCache.legacyName(PathHelper.getSubtitleDirectory(), normalized)
+                } else {
+                    null
+                }
+            if (legacyName != null) {
+                // The old cache may contain a different movie's bytes. Re-fetch the bound name only.
+                try {
+                    storage.recoverSubtitle(file, legacyName)?.let { return it }
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    LogFacade.w(LogModule.STORAGE, LOG_TAG, "Unable to recover bound subtitle: ${error.javaClass.simpleName}")
+                }
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(BaseApplication.getAppContext(), "旧字幕来源无法确认，请重新添加字幕", Toast.LENGTH_LONG).show()
+                }
+                return null
+            }
+            if (isFileExist(normalized)) {
+                return normalized
             }
             LogFacade.w(
                 LogModule.STORAGE,
@@ -226,12 +251,17 @@ object StorageVideoSourceFactory {
         file: StorageFile,
         storage: Storage
     ): Boolean {
-        return runCatching {
+        return try {
             val filePath = file.filePath()
             val parentPath = getDirPath(filePath).ifBlank { "/" }
             val parentDir = storage.pathFile(parentPath, isDirectory = true) ?: return false
             storage.openDirectory(parentDir, refresh = false)
             true
-        }.getOrDefault(false)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            LogFacade.w(LogModule.STORAGE, LOG_TAG, "Unable to open media directory: ${error.javaClass.simpleName}")
+            false
+        }
     }
 }

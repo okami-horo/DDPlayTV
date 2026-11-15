@@ -2,7 +2,7 @@
 
 > 验收归档：本文对应的 activeContext 待验证项已按[2026-11-03 用户确认](../../memory-bank/archive/2026-11-completed-work.md#user-confirmed-acceptance-2026-11-03)关闭。下文旧“待验收／未实机验证”表述保留为原执行时点记录；未实施需求和已知工程问题不因此完成。
 
-源码核对日期：2026-11-04，Media3 `1.11.1`。libass 头文件及解析契约参考为 `0.17.3`，本轮模拟器 ARM64 运行日志报告现有二进制为 `0.17.4-0-gbbb3c7f1570a4a021e52683f3fbdf74fe492ae84-dirty`；未更换依赖或二进制。本文说明当前实现边界；旧变更的勾选仅是历史任务记录，不作为本轮测试结果。字幕简繁转换属于[另一项待实现需求](subtitle-language-conversion.md)。
+源码核对日期：2026-11-15，Media3 `1.11.1`。libass 头文件及解析契约参考为 `0.17.3`，此前模拟器 ARM64 运行日志报告现有二进制为 `0.17.4-0-gbbb3c7f1570a4a021e52683f3fbdf74fe492ae84-dirty`；未更换依赖或二进制。本轮链路修复与验证由 [R01–R08 账本](../../docs/superpowers/plans/2026-11-15-subtitle-pipeline-repairs.md)维护，历史结果不代替当前包验证。字幕简繁转换属于[另一项待实现需求](subtitle-language-conversion.md)。
 
 问题由来与历史修复见 [libass 接入审查](libass-integration-audit.md)。Media3 已补齐 MKV 字体附件、公开时间映射、媒体/轨道作用域、完整帧请求与几何/资源防线，验证命令及范围见[实施账本](../../docs/superpowers/plans/2026-10-30-media3-libass.md)。目标 GLES 2 电视、复杂字幕矩阵与长期资源曲线仍未关闭。
 
@@ -58,6 +58,20 @@ LibassRendererBackend
 
 普通文字大小与 ASS/mpv 字号偏移分别生效，ASS 缩放不再叠乘到原生 Cue 或旧兼容文字视图。重置与“已修改”状态只涉及当前可用设置；切轨导致控件隐藏、重置按钮消失时将焦点移回当前可用项。本文未新增任意描边宽度或覆盖字幕文件嵌入样式的能力。
 
+## 外挂发现、编码和提交
+
+添加接口的 Boolean 表示请求是否受理，成功回调才更新选轨、菜单和现有历史 DAO。兼容控制器将待加载请求与已提交轨道分开，先解析候选，成功后替换；IO、格式、数字/字段错误返回失败并保留旧字幕，取消继续传播。新请求、释放、来源切换和显式选轨使旧请求失效。普通加载失败由界面提示一次，不提前写入失败路径。
+
+SCC/STL 的兼容文字按排序起点和前缀最大结束时间查询所有活动事件，不再使用固定 10 秒窗口；单条、末条、长字幕和重叠字幕均可命中，倒退 seek 不依赖上一次查询位置。沿用起点提前 1ms、终点包含的语义。普通格式仍走 Media3 的原生 Cue 链路。
+
+自动发现与手动文件选择覆盖 ASS/SSA/SRT/VTT/TTML/DFXP、TTML XML 及既有 SCC/STL。视频完整基名后需要分隔边界，`Episode1` 不匹配 `Episode10`；语言优先级及同优先级的稳定顺序保留。XML 先在 IO 线程有界检查前 64 KiB 的根元素与 TTML 命名空间，拒绝 DTD、弹幕和普通 XML；完整导入仍需解析校验。无效 XML 不挡住后续有效候选。选择器的目录任务带取消/版本保护，旧目录结果不能回填新目录。
+
+Media3 外挂 SRT 先识别 BOM/严格 UTF，再使用现有 juniversalchardet 识别维护的 GBK/GB18030/GB2312、Big5，严格解码后统一 UTF-8。解析校验和会话文件使用同一份字节，原文件与原 URI 身份保持不变；输入和转码后各受 16 MiB 上限约束。不确定、损坏或包含 NUL 的输入明确失败并提示转存 UTF-8。编码检测有启发式限制，短文本或多编码均合法的内容不能保证自动判断正确；本轮没有新增编码设置，也未改写 mpv、ASS 或其他格式的编码规则。
+
+[RemoteSubtitleCache](../../core_storage_component/src/main/java/com/xyoye/common_component/utils/subtitle/RemoteSubtitleCache.kt) 为远程自动缓存使用 `remote-v2/<SHA-256 来源与完整文件身份>/<安全原文件名>`，普通来源包括类型、库 ID 和稳定文件身份，临时投屏额外包括实际发送端地址/端口。同键串行写入同目录临时文件，非空、大小/内容校验、取消检查和 fsync 后原子发布；失败只清理临时文件，已提交文件保留。缓存身份不使用签名播放 URL 或请求头。
+
+旧托管缓存不能仅凭存在就信任：按当前来源重找原绑定文件名，唯一可确认时重取到 v2；来源不可用或无法唯一确定时保留历史/旧文件并提示重新添加，不使用可能串片的旧字节，也不因关闭自动发现而改选其他字幕。普通手选本地路径、file URI 和 content URI 保留既有身份语义。历史未保存旧缓存的完整来源凭证，无法区分的托管旧路径仍需用户重新添加；不进行批量盲迁移。
+
 ## Media3 时间、字体与资源
 
 时间偏移继续全局保存到 MMKV。`PlayerInitializer.Subtitle.offsetPosition` 现在代理同一个 `SubtitlePreferenceUpdater` 读写源，避免界面与 mpv 使用未回填的 0；不在对象初始化时提前访问 MMKV。Media3 保留独立的已应用偏移值，以识别控制器先保存、随后通知内核的真实变更。正值表示提前，mpv 写 `sub-delay` 时取反；本轮没有新增设置作用域。
@@ -74,9 +88,9 @@ LibassRendererBackend
 
 [LibassMatroskaExtractor](../../player_component/src/main/java/com/xyoye/player/kernel/impl/media3/LibassMatroskaExtractor.kt) 在内部使用 Media3 的公开 EBML 扩展点，只替换默认 Matroska extractor，其他格式保持官方提取器。Attachments 登记为一级元素以支持损坏 ID 后的重同步；外层 `Extractor` 委托包装在释放时归还未完成附件的预算，因为上游 `release()` 为 final。附件数据可早于名称/MIME 到达，验证字体类型与 sfnt signature；不使用私有字段反射或第二套解复用器。晚到字体注册后重建 ASS renderer 的字体/字形缓存，保留当前 ASS track 并重绘；字体在内嵌输入静音时仍可注册。
 
-Block 层还原 MKV 文字轨的显式/缺省 zlib 和 header stripping，早于官方文字组装及首 NUL 截断。范围为 ASS/SSA/SRT/WebVTT；其他 zlib 轨不新增音频兼容实现。解压有 16 MiB 与比例上限，损坏/尾部多余数据/压缩文字 lacing 明确失败。公开 `SubtitleTranscodingExtractorOutput` 与 ASS 捕获输出组合，普通格式继续官方转换。这个兼容性缺口已用自建样本复现；原 115 视频是否使用该压缩仍未确认。
+Block 层还原 MKV 文字轨的显式/缺省 zlib 和 header stripping，早于官方文字组装及首 NUL 截断。范围为 ASS/SSA/SRT/WebVTT；其他 zlib 轨不新增音频兼容实现。压缩/解压有 16 MiB 与比例上限。公开 `SubtitleTranscodingExtractorOutput` 与 ASS 捕获输出组合，普通格式继续官方转换。这个兼容性缺口已用自建样本复现；原 115 视频是否使用该压缩仍未确认。
 
-压缩字幕局部失败可能影响整段视频的容错调整已记为[待办](../../docs/superpowers/plans/2026-11-04-media3-subtitle-hardening.md#compressed-subtitle-error-tolerance-todo-2026-11-04)，尚未实施；当前仍保留上述明确失败行为。
+2026-11-15 的 R07 实现了上述[历史待办](../../docs/superpowers/plans/2026-11-04-media3-subtitle-hardening.md#compressed-subtitle-error-tolerance-todo-2026-11-04)的局部恢复：只有字幕轨道与元素边界明确、尚未进入上游块解析的内容错误才完整消费并丢弃本块，包括损坏 zlib、尾部多余数据、超限和不支持的文字 lacing。超限压缩块在分配缓冲前跳过；被跳过 BlockGroup 的附加数据也须消费，后续时长、引用和丢弃填充不污染下一组。采样日志记录轨道、原因和计数。真实输入读取失败、轨道/边界不明及已进入上游解析后的错误仍传播，不以全局 seek 或透传压缩二进制伪装恢复。真实音视频与后续字幕的当前验证范围见 R01–R08 账本。
 
 当前防线是单字体 16 MiB、媒体累计 32 MiB，累计包含待注册预留与已保留输入，重复字体去重；不可用/超预算附件跳过并记录原因，沿用回退字体。此限制是输入预算，不能解释为 Java/native 字体总内存上限。覆盖纹理最多 64 MiB、4096 张图像并检查 `GL_MAX_TEXTURE_SIZE`；超限拒绝整帧并进入现有故障策略，不静默丢弃尾部图像。libass cache 显式设置 `ass_set_cache_limits(0, 0)` 使用随附 API 的默认配置，不采用上游 fork 的缓存数值。
 
@@ -118,7 +132,7 @@ adjustedY = subtitleImageY - offsetPx
 - 视频继续 `SurfaceView + vo=mediacodec + hwdec=mediacodec`；原生 OSD 自行合成字幕，不把视频转到应用 GPU。字幕 Surface 使用 media-overlay 层级，位于视频之上、应用控制器与弹幕之下，并跟随实际视频布局。`vo-mediacodec-video-rect` 传递这一坐标边界。
 - 视频与字幕各有独立 Surface generation。销毁字幕仅解绑 OSD，销毁视频交接到占位 Surface 并暂时解绑 OSD；视频回来后重新绑定仍有效的字幕 Surface。可 seek 的暂停视频维持先前位置并重绘。
 - 内嵌 ASS、普通文字和位图均由 mpv 原生处理；不再提示位图字幕必须切换内核。`embeddedfonts=yes` 允许 mpv 使用 MKV 字体附件，应用默认字体目录仍可作为回退。具体字体、位图格式的完整兼容矩阵仍需实际素材验收。
-- 外挂仍经过现有 `ExternalSubtitleManager`（包括 content URI 本地缓存），随后由 native `sub-add` 探测格式；SRT/ASS 不再转到应用解析器。等待真实命令结果后返回成功。取消中的请求有独立修订/所有权，不能覆盖后来选中的内嵌轨；清理只移除本次添加的外部轨道。界面保留一份外挂入口，隐藏 mpv 重复的外挂枚举。
+- 外挂仍经过现有 `ExternalSubtitleManager`（包括 content URI 本地缓存），随后由 native `sub-add auto` 探测候选格式；SRT/ASS 不再转到应用解析器。验证期间保留旧 sid，成功选择候选并实际交付协程结果后才删除旧外挂；结果交付前取消仍可恢复旧轨。取消中的请求有独立修订/所有权，不能覆盖后来选中的内嵌轨；失败只移除本次候选。控制器明确共享 mpv 的内核选轨，提交后不再通用 deselect 关闭新 sid。界面保留一份外挂入口，隐藏 mpv 重复的外挂枚举。
 - 显示开关用 `sub-visibility`，隐藏保留轨道。应用时间偏移取反后写 `sub-delay`；字号偏移写 `sub-scale=1+offset/100`；正值上移对应 `sub-pos=100-offset`，保留 ASS 自身样式。特殊定位、位图与向屏幕下方移动的裁剪遵循 mpv 的限制。
 - mpv 没有等价的全局字幕透明度系数：此模式隐藏透明度控制并说明样式限制；重置只修改当前可用的字号与位置，不覆盖 Media3 的透明度偏好。
 

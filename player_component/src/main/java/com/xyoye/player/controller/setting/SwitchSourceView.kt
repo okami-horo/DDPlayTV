@@ -5,7 +5,9 @@ import android.os.Environment
 import android.util.AttributeSet
 import android.view.Gravity
 import androidx.annotation.Dimension
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
 import com.rubensousa.dpadrecyclerview.DpadRecyclerView
 import com.xyoye.common_component.adapter.addItem
@@ -41,6 +43,10 @@ import com.xyoye.player_component.R
 import com.xyoye.player_component.databinding.ItemFileManagerFolderBinding
 import com.xyoye.player_component.databinding.ItemFileManagerPlayerBinding
 import com.xyoye.player_component.databinding.LayoutSwitchSourceBinding
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
@@ -59,6 +65,8 @@ class SwitchSourceView(
     private val mFileData = mutableListOf<FileManagerBean>()
 
     private var mTrackType = TrackType.DANMU
+    private var directoryJob: Job? = null
+    private var directoryRevision = 0L
 
     // 标题
     private val title
@@ -108,6 +116,12 @@ class SwitchSourceView(
 
     fun setTrackType(trackType: TrackType) {
         this.mTrackType = trackType
+    }
+
+    override fun onViewHide() {
+        directoryRevision++
+        directoryJob?.cancel()
+        super.onViewHide()
     }
 
     private fun initView() {
@@ -247,6 +261,9 @@ class SwitchSourceView(
      * 打开文件夹
      */
     private fun openDirectory(directoryPath: String) {
+        directoryJob?.cancel()
+        val revision = ++directoryRevision
+        val trackType = mTrackType
         val directory = File(directoryPath)
         val pathData = getPathData(directory.absolutePath)
         if (pathData.isNotEmpty()) {
@@ -263,11 +280,18 @@ class SwitchSourceView(
         }
 
         mFileData.clear()
-        mFileData.addAll(getDirectoryChildData(directory))
         viewBinding.rvFile.setData(mFileData)
-        if (isSettingShowing() && viewBinding.rvFile.hasFocus() && mFileData.isEmpty()) {
+        if (isSettingShowing() && viewBinding.rvFile.hasFocus()) {
             viewBinding.rvPath.requestFocus()
         }
+        directoryJob =
+            (context as AppCompatActivity).lifecycleScope.launch {
+                val files = withContext(Dispatchers.IO) { getDirectoryChildData(directory, trackType) }
+                if (revision != directoryRevision || trackType != mTrackType || !isSettingShowing()) return@launch
+                mFileData.clear()
+                mFileData.addAll(files)
+                viewBinding.rvFile.setData(mFileData)
+            }
     }
 
     /**
@@ -293,7 +317,10 @@ class SwitchSourceView(
     /**
      * 获取文件夹内文件信息
      */
-    private fun getDirectoryChildData(directory: File): List<FileManagerBean> {
+    private fun getDirectoryChildData(
+        directory: File,
+        trackType: TrackType
+    ): List<FileManagerBean> {
         val fileManagerData = mutableListOf<FileManagerBean>()
         if (!directory.exists() || !directory.isDirectory) {
             return fileManagerData
@@ -312,7 +339,7 @@ class SwitchSourceView(
                     )
                 }
 
-                isTargetFile(childFile.absolutePath) -> {
+                isTargetFile(childFile, trackType) -> {
                     fileManagerData.add(
                         FileManagerBean(
                             childFile.absolutePath,
@@ -338,12 +365,15 @@ class SwitchSourceView(
     /**
      * 是否为目标文件类型
      */
-    private fun isTargetFile(filePath: String): Boolean =
-        when (mTrackType) {
-            TrackType.AUDIO -> isAudioFile(filePath)
-            TrackType.DANMU -> isDanmuFile(filePath)
-            TrackType.SUBTITLE -> isSubtitleFile(filePath)
-            TrackType.VIDEO -> isVideoFile(filePath)
+    private fun isTargetFile(
+        file: File,
+        trackType: TrackType
+    ): Boolean =
+        when (trackType) {
+            TrackType.AUDIO -> isAudioFile(file.path)
+            TrackType.DANMU -> isDanmuFile(file.path)
+            TrackType.SUBTITLE -> isSubtitleFile(file)
+            TrackType.VIDEO -> isVideoFile(file.path)
         }
 
     /**

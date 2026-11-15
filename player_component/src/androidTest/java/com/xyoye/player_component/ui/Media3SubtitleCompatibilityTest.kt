@@ -72,6 +72,102 @@ class Media3SubtitleCompatibilityTest {
     private var videoCallback: SubtitleFrameDriver.Callback? = null
 
     @Test
+    fun recoverableCompressedSubtitlesKeepRealAudioVideoAdvancing() {
+        for (mode in listOf("simple", "group")) {
+            val sink = RecordingSink()
+            val frames = CopyOnWriteArrayList<Long>()
+            withPlayer(sink, false, videoFrames = frames, fixtureAsset = "subtitle-recovery-$mode.mkv") { current ->
+                await { sink.samples.any { it.text.contains("Recovered subtitle") } }
+                assertTrue(sink.samples.any { it.text.contains("Before damage") })
+                assertTrue(sink.samples.none { it.text.contains("invalid-zlib") })
+                assertEquals(4_000_000L, sink.samples.first { it.text.contains("Recovered subtitle") }.timeUs)
+                await { frames.any { it >= 4_500_000L } }
+                sink.samples.clear()
+                onMain {
+                    assertTrue(
+                        "AAC must actually render beyond the damaged subtitle",
+                        (current.audioDecoderCounters?.renderedOutputBufferCount ?: 0) > 100
+                    )
+                    assertEquals(null, current.playerError)
+                    current.seekTo(0)
+                }
+                await { sink.samples.any { it.text.contains("Before damage") } }
+                onMain {
+                    current.trackSelectionParameters =
+                        current.trackSelectionParameters
+                            .buildUpon()
+                            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                            .build()
+                    current.seekTo(2000)
+                    current.play()
+                }
+                await { onMain { current.contentPosition > 4500 } }
+            }
+        }
+    }
+
+    @Test
+    fun chineseExternalSrtIsNormalizedAndRenderedWithoutChangingTheOriginalFile() {
+        val context = instrumentation.targetContext
+        val video = File(context.cacheDir, "encoding-video.mkv")
+        instrumentation.context.assets.open("media3/subtitle-compatibility.mkv").use { input ->
+            video.outputStream().use { input.copyTo(it) }
+        }
+        val kernel = Media3VideoPlayer(context)
+        val cues = CopyOnWriteArrayList<MixedSubtitle>()
+        val files = mutableListOf<File>()
+        try {
+            onMain {
+                kernel.setPlayerEventListener(
+                    object : VideoPlayerEventListener by VideoPlayerEventListener.NO_OP {
+                        override fun onSubtitleTextOutput(subtitle: MixedSubtitle) {
+                            cues.add(subtitle)
+                        }
+                    }
+                )
+                kernel.initPlayer()
+                player = kernel.exoPlayerOrNull()!!
+                player.trackSelectionParameters =
+                    player.trackSelectionParameters
+                        .buildUpon()
+                        .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
+                        .build()
+                kernel.setDataSource(video.path, null)
+                kernel.prepareAsync()
+                kernel.pause()
+            }
+            await { onMain { player.playbackState == Player.STATE_READY } }
+            for ((encoding, text) in listOf(
+                "GBK" to "今天的天气很好，我们一起去公园散步。中文字幕测试，欢迎使用播放器。",
+                "Big5" to "今天的天氣很好，我們一起去公園散步。中文字幕測試，歡迎使用播放器。",
+                "UTF-8" to "简体与繁體中文字幕",
+                "UTF-16" to "简体与繁體中文字幕"
+            )) {
+                val original =
+                    "1\n00:00:00,000 --> 00:00:10,000\n$text\n\n".toByteArray(
+                        java.nio.charset.Charset
+                            .forName(encoding)
+                    )
+                val file =
+                    File(context.cacheDir, "encoded-$encoding.srt").also {
+                        it.writeBytes(original)
+                        files.add(it)
+                    }
+                cues.clear()
+                val completed = AtomicInteger()
+                assertTrue(onMain { kernel.addTrack(VideoTrackBean.subtitle(file.path)) { completed.incrementAndGet() } })
+                await { completed.get() == 1 && cues.any { it.cues?.any { cue -> cue.text?.toString() == text } == true } }
+                assertTrue(original.contentEquals(file.readBytes()))
+                onMain { assertTrue(!player.playWhenReady) }
+            }
+        } finally {
+            onMain { kernel.release() }
+            files.forEach { it.delete() }
+            video.delete()
+        }
+    }
+
+    @Test
     fun ordinaryTextSize_isIndependentOfAssFontScale() {
         onMain {
             val settings = PlayerInitializer.Subtitle
@@ -210,13 +306,16 @@ class Media3SubtitleCompatibilityTest {
                     .open("media3/subtitle-compatibility.ass")
                     .bufferedReader()
                     .use { it.readText() }
+            val ttml = "<tt xmlns=\"http://www.w3.org/ns/ttml\"><body><div><p begin=\"0s\" end=\"10s\">External TTML</p></div></body></tt>"
             val documents =
                 listOf(
                     "srt" to "1\n00:00:00,000 --> 00:00:10,000\nExternal SRT\n\n",
                     "vtt" to "WEBVTT\n\n00:00.000 --> 00:10.000 line:20% position:25%\nExternal VTT\n\n",
-                    "ttml" to
-                        "<tt xmlns=\"http://www.w3.org/ns/ttml\"><body><div><p begin=\"0s\" end=\"10s\">External TTML</p></div></body></tt>",
-                    "ass" to ass
+                    "ttml" to ttml,
+                    "dfxp" to ttml,
+                    "xml" to ttml,
+                    "ass" to ass,
+                    "ssa" to ass
                 )
             for ((extension, content) in documents) {
                 val file =
@@ -233,7 +332,7 @@ class Media3SubtitleCompatibilityTest {
                         when (extension) {
                             "srt" -> MimeTypes.APPLICATION_SUBRIP
                             "vtt" -> MimeTypes.TEXT_VTT
-                            "ttml" -> MimeTypes.APPLICATION_TTML
+                            "ttml", "dfxp", "xml" -> MimeTypes.APPLICATION_TTML
                             else -> MimeTypes.TEXT_SSA
                         }
                     assertEquals(expectedMime, kernel.getTracks(TrackType.SUBTITLE).single { it.selected }.subtitleMimeType)
@@ -259,7 +358,7 @@ class Media3SubtitleCompatibilityTest {
                     assertEquals("Adding the same resource must reuse its track", attachedTracks, kernel.getTracks(TrackType.SUBTITLE).size)
                     assertEquals("An attached subtitle must not recreate playback", attachedItem, player.currentMediaItem)
                 }
-                if (extension == "ass") {
+                if (extension == "ass" || extension == "ssa") {
                     await { sink.documents.any { it == content } }
                 } else {
                     await { cues.any { subtitle -> subtitle.cues?.any { it.text.toString().contains("External") } == true } }

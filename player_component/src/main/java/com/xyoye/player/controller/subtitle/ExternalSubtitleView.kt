@@ -8,6 +8,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.util.UnstableApi
+import com.xyoye.common_component.weight.ToastCenter
 import com.xyoye.data_component.bean.VideoTrackBean
 import com.xyoye.data_component.enums.PlayState
 import com.xyoye.player.controller.video.InterControllerView
@@ -18,8 +19,8 @@ import com.xyoye.subtitle.ExternalSubtitleManager
 import com.xyoye.subtitle.MixedSubtitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
-import kotlin.coroutines.coroutineContext
 
 /**
  * Created by xyoye on 2023/3/23
@@ -50,8 +51,9 @@ class ExternalSubtitleView(
     // 加载字幕的Job（用于取消旧任务，避免并发加载）
     private var mLoadSubtitleJob: Job? = null
 
-    // 当前已添加的字幕轨道，不一定被成功加载或选中
+    // Only successfully loaded tracks are exposed to selection and history.
     private var mAddedTrack: VideoTrackBean? = null
+    private var loadRevision = 0L
 
     // 当前字幕轨道是否被选中
     private var mTrackSelected = false
@@ -80,7 +82,7 @@ class ExternalSubtitleView(
     override fun onPlayStateChanged(playState: PlayState) {
         when (playState) {
             PlayState.STATE_IDLE -> {
-                mSubtitleManager.release()
+                clearTrack()
             }
 
             PlayState.STATE_COMPLETED, PlayState.STATE_ERROR -> {
@@ -121,7 +123,10 @@ class ExternalSubtitleView(
         mControlWrapper.onSubtitleTextOutput(MixedSubtitle.fromText(""))
     }
 
-    fun addTrack(track: VideoTrackBean): Boolean {
+    fun addTrack(
+        track: VideoTrackBean,
+        onAdded: (VideoTrackBean) -> Unit = {}
+    ): Boolean {
         // 外挂字幕地址无效，视为添加失败
         val subtitlePath = track.type.getSubtitle(track.trackResource)
         if (subtitlePath.isNullOrEmpty()) {
@@ -137,16 +142,19 @@ class ExternalSubtitleView(
             }
         }
 
-        // 记录轨道数据
-        mAddedTrack = track
-        // 异步加载字幕
-        loadSubtitleAsync(subtitlePath)
+        loadSubtitleAsync(track, subtitlePath, onAdded)
         return true
     }
 
     fun getAddedTrack(): VideoTrackBean? = mAddedTrack?.copy(selected = mTrackSelected)
 
+    fun sharesKernelSelection(): Boolean = mSubtitleManager.sharesKernelSelection()
+
     fun setTrackSelected(selected: Boolean) {
+        loadRevision++
+        mLoadSubtitleJob?.cancel()
+        mLoadSubtitleJob = null
+        mSubtitleLoading = false
         if (mTrackSelected == selected) {
             return
         }
@@ -174,23 +182,33 @@ class ExternalSubtitleView(
         // 但由于当前是每500ms寻找一次字幕，所以忽略此操作
     }
 
-    private fun loadSubtitleAsync(subtitlePath: String) {
+    private fun loadSubtitleAsync(
+        track: VideoTrackBean,
+        subtitlePath: String,
+        onAdded: (VideoTrackBean) -> Unit = {}
+    ) {
         mLoadSubtitleJob?.cancel()
-        mSubtitleLoaded = false
+        val revision = ++loadRevision
         mSubtitleLoading = true
         mLoadSubtitleJob =
             lifecycleScope.launch(Dispatchers.Main) {
-                // 设置加载状态未完成
                 try {
-                    // 释放旧的已加载的字幕数据
-                    mSubtitleManager.release()
-                    // 发送一条空字幕，用于清空上一条显示的字幕
-                    sendEmptySubtitle()
-
-                    // 加载字幕
-                    mSubtitleLoaded = mSubtitleManager.loadSubtitle(subtitlePath)
+                    val loaded = mSubtitleManager.loadSubtitle(subtitlePath)
+                    ensureActive()
+                    if (revision != loadRevision) return@launch
+                    if (loaded) {
+                        mFindSubtitleJob?.cancel()
+                        mAddedTrack = track
+                        mSubtitleLoaded = true
+                        mSubtitleLoading = false
+                        mLoadSubtitleJob = null
+                        sendEmptySubtitle()
+                        onAdded(track)
+                    } else {
+                        ToastCenter.showOriginalToast("加载字幕失败，请检查文件格式和内容")
+                    }
                 } finally {
-                    if (coroutineContext[Job] === mLoadSubtitleJob) {
+                    if (revision == loadRevision) {
                         mSubtitleLoading = false
                     }
                 }
@@ -200,10 +218,11 @@ class ExternalSubtitleView(
     fun reloadCurrentTrack() {
         val track = mAddedTrack ?: return
         val subtitlePath = track.type.getSubtitle(track.trackResource) ?: return
-        loadSubtitleAsync(subtitlePath)
+        loadSubtitleAsync(track, subtitlePath)
     }
 
     fun clearTrack() {
+        loadRevision++
         mFindSubtitleJob?.cancel()
         mLoadSubtitleJob?.cancel()
         mSubtitleManager.release()

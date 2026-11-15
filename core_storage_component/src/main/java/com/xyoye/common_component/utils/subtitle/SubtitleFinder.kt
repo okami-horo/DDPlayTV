@@ -18,7 +18,13 @@ object SubtitleFinder {
         subtitles: List<T>,
         videoName: String,
         subtitleName: (T) -> String
-    ): T? {
+    ): T? = candidates(subtitles, videoName, subtitleName).firstOrNull()
+
+    fun <T> candidates(
+        subtitles: List<T>,
+        videoName: String,
+        subtitleName: (T) -> String
+    ): List<T> {
         // 筛选出当前视频的候选字幕
         val sourceNames =
             subtitles
@@ -27,21 +33,18 @@ object SubtitleFinder {
 
         // 无候选字幕
         if (sourceNames.isEmpty()) {
-            return null
+            return emptyList()
         }
         // 只有一个候选字幕
         if (sourceNames.size == 1) {
-            return subtitles[sourceNames.first().first]
+            return listOf(subtitles[sourceNames.first().first])
         }
         // 多个候选字幕，根据优先级筛选
-        getPriorities().forEach { priority ->
-            val preferred = sourceNames.firstOrNull { isPreferred(priority, it.second) }
-            if (preferred != null) {
-                return subtitles[preferred.first]
-            }
-        }
-        // 无匹配优先级，取第一个
-        return subtitles[sourceNames.first().first]
+        val priorities = getPriorities()
+        return sourceNames
+            .sortedBy { (_, name) ->
+                priorities.indexOfFirst { isPreferred(it, name) }.let { if (it < 0) Int.MAX_VALUE else it }
+            }.map { subtitles[it.first] }
     }
 
     /**
@@ -87,6 +90,8 @@ object SubtitleFinder {
         if (subtitleName.startsWith(compareVideoName).not()) {
             return false
         }
+        val suffix = subtitleName.getOrNull(compareVideoName.length) ?: return false
+        if (suffix !in "._-[(" && !suffix.isWhitespace()) return false
 
         val extension = getFileExtension(subtitleName)
         // 支持的字幕格式

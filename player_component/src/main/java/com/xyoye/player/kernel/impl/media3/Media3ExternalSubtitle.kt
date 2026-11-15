@@ -16,8 +16,13 @@ import com.xyoye.data_component.bean.VideoTrackBean
 import com.xyoye.player.subtitle.gpu.AssGpuNativeBridge
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import org.mozilla.universalchardet.UniversalDetector
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.charset.CharacterCodingException
+import java.nio.charset.Charset
+import java.nio.charset.CodingErrorAction
 import java.security.MessageDigest
 import java.util.Locale
 import java.util.UUID
@@ -99,7 +104,8 @@ internal object Media3ExternalSubtitle {
         } finally {
             source.close()
         }
-        val data = bytes.toByteArray()
+        val original = bytes.toByteArray()
+        val data = if (mimeType == MimeTypes.APPLICATION_SUBRIP) normalizeSrt(original) else original
         require(data.isNotEmpty()) { "Empty subtitle" }
         if (mimeType == MimeTypes.TEXT_SSA) {
             val native = AssGpuNativeBridge()
@@ -132,6 +138,48 @@ internal object Media3ExternalSubtitle {
             .setLabel(track.name)
             .setMimeType(mimeType)
             .build()
+    }
+
+    internal fun normalizeSrt(bytes: ByteArray): ByteArray {
+        require(bytes.size <= MAX_BYTES) { "Subtitle exceeds size limit" }
+
+        fun decode(
+            charset: Charset,
+            offset: Int = 0
+        ): String =
+            charset
+                .newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+                .decode(ByteBuffer.wrap(bytes, offset, bytes.size - offset))
+                .toString()
+        val text =
+            try {
+                when {
+                    bytes.size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte() ->
+                        decode(
+                            Charsets.UTF_8,
+                            3
+                        )
+                    bytes.size >= 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte() -> decode(Charsets.UTF_16LE, 2)
+                    bytes.size >= 2 && bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte() -> decode(Charsets.UTF_16BE, 2)
+                    else ->
+                        try {
+                            decode(Charsets.UTF_8)
+                        } catch (_: CharacterCodingException) {
+                            val detector = UniversalDetector(null)
+                            detector.handleData(bytes)
+                            detector.dataEnd()
+                            val encoding = detector.detectedCharset?.uppercase(Locale.ROOT)
+                            require(encoding in setOf("GBK", "GB18030", "GB2312", "BIG5")) { "无法确定字幕编码，请转存为 UTF-8" }
+                            decode(Charset.forName(requireNotNull(encoding)))
+                        }
+                }
+            } catch (error: CharacterCodingException) {
+                throw IllegalArgumentException("字幕编码损坏，请转存为 UTF-8", error)
+            }
+        require('\u0000' !in text) { "字幕包含无效字符，请转存为 UTF-8" }
+        return text.toByteArray(Charsets.UTF_8).also { require(it.size <= MAX_BYTES) { "Subtitle exceeds size limit" } }
     }
 
     private const val MAX_BYTES = 16 * 1024 * 1024

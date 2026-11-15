@@ -4,21 +4,23 @@ import android.net.Uri
 import com.xyoye.common_component.database.DatabaseProvider
 import com.xyoye.common_component.network.repository.ResourceRepository
 import com.xyoye.common_component.network.repository.ScreencastRepository
-import com.xyoye.common_component.storage.transport.PlaybackTransportLease
-import com.xyoye.common_component.storage.transport.PlaybackTransportProvider
-import com.xyoye.common_component.storage.transport.directPlaybackTransport
-import com.xyoye.data_component.bean.PlaybackProfile
 import com.xyoye.common_component.storage.AbstractStorage
 import com.xyoye.common_component.storage.file.StorageFile
 import com.xyoye.common_component.storage.file.impl.ScreencastStorageFile
 import com.xyoye.common_component.storage.helper.ScreencastConstants
+import com.xyoye.common_component.storage.transport.PlaybackTransportLease
+import com.xyoye.common_component.storage.transport.PlaybackTransportProvider
+import com.xyoye.common_component.storage.transport.directPlaybackTransport
 import com.xyoye.common_component.utils.ErrorReportHelper
 import com.xyoye.common_component.utils.JsonHelper
+import com.xyoye.common_component.utils.PathHelper
+import com.xyoye.common_component.utils.SubtitleXml
 import com.xyoye.common_component.utils.danmu.DanmuFinder
 import com.xyoye.common_component.utils.getFileName
 import com.xyoye.common_component.utils.getFileNameNoExtension
-import com.xyoye.common_component.utils.subtitle.SubtitleUtils
+import com.xyoye.common_component.utils.subtitle.RemoteSubtitleCache
 import com.xyoye.data_component.bean.LocalDanmuBean
+import com.xyoye.data_component.bean.PlaybackProfile
 import com.xyoye.data_component.data.DanmuEpisodeData
 import com.xyoye.data_component.data.screeencast.ScreencastData
 import com.xyoye.data_component.data.screeencast.ScreencastVideoData
@@ -35,12 +37,14 @@ class ScreencastStorage internal constructor(
     library: MediaLibraryEntity,
     private val loadHistory: suspend (String, Int) -> PlayHistoryEntity?,
     private val saveHistory: suspend (PlayHistoryEntity) -> Unit
-) : AbstractStorage(library), PlaybackTransportProvider {
+) : AbstractStorage(library),
+    PlaybackTransportProvider {
     constructor(library: MediaLibraryEntity) : this(
         library,
         { key, id -> DatabaseProvider.instance.getPlayHistoryDao().getPlayHistory(key, id) },
         { DatabaseProvider.instance.getPlayHistoryDao().insert(it) }
     )
+
     private var screencastData: ScreencastData? = null
 
     override suspend fun listFiles(file: StorageFile): List<StorageFile> = directoryFiles
@@ -89,8 +93,10 @@ class ScreencastStorage internal constructor(
         return file
     }
 
-    override suspend fun acquirePlaybackTransport(file: StorageFile, profile: PlaybackProfile): PlaybackTransportLease =
-        directPlaybackTransport(file.fileUrl())
+    override suspend fun acquirePlaybackTransport(
+        file: StorageFile,
+        profile: PlaybackProfile
+    ): PlaybackTransportLease = directPlaybackTransport(file.fileUrl())
 
     override fun getNetworkHeaders(): Map<String, String>? = screencastData?.httpHeader
 
@@ -123,9 +129,8 @@ class ScreencastStorage internal constructor(
             return null
         }
 
-        val subtitleUrl =
-            screencastData?.let { ScreencastConstants.ProviderApi.SUBTITLE.buildUrl(it, videoData) }
-                ?: return null
+        val sender = screencastData ?: return null
+        val subtitleUrl = ScreencastConstants.ProviderApi.SUBTITLE.buildUrl(sender, videoData)
 
         try {
             val result = ResourceRepository.getResourceResponse(subtitleUrl)
@@ -134,15 +139,30 @@ class ScreencastStorage internal constructor(
             val responseBody = response.body() ?: return null
 
             // 下载并使用投屏字幕
-            return SubtitleUtils.saveSubtitle(
-                subtitleFileName,
-                responseBody.byteStream(),
-                directoryName = "screencast",
-            )
+            return responseBody.use {
+                RemoteSubtitleCache.save(
+                    PathHelper.getSubtitleDirectory(),
+                    "${library.mediaType}:${library.id}:${sender.ip}:${sender.port}",
+                    file.uniqueKey() + ":" + subtitleFileName,
+                    subtitleFileName,
+                    validate = { candidate -> !subtitleFileName.endsWith(".xml", true) || SubtitleXml.isTtml(candidate.inputStream()) }
+                ) { it.byteStream() }
+            }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             ErrorReportHelper.postCatchedException(e, "Screencast", "缓存字幕失败: $subtitleFileName")
         }
         return null
+    }
+
+    override suspend fun recoverSubtitle(
+        file: StorageFile,
+        name: String
+    ): String? {
+        val current = (file as ScreencastStorageFile).getRealFile().subtitleFileName ?: return null
+        if (current != name) return null
+        return cacheSubtitle(file)
     }
 
     override suspend fun test(): Boolean {

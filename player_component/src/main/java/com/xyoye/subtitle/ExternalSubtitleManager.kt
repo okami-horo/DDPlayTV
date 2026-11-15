@@ -2,6 +2,7 @@ package com.xyoye.subtitle
 
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.util.Log
 import androidx.media3.common.util.UnstableApi
 import com.xyoye.common_component.base.app.BaseApplication
 import com.xyoye.common_component.enums.SubtitleRendererBackend
@@ -9,20 +10,22 @@ import com.xyoye.common_component.extension.formatFileName
 import com.xyoye.common_component.extension.toMd5String
 import com.xyoye.common_component.utils.PathHelper
 import com.xyoye.common_component.utils.getFileExtension
-import com.xyoye.common_component.weight.ToastCenter
 import com.xyoye.player.subtitle.backend.SubtitleRenderer
 import com.xyoye.player.subtitle.backend.SubtitleRendererRegistry
 import com.xyoye.player_component.utils.PlayerErrorReporter
 import com.xyoye.subtitle.exception.FatalParsingException
 import com.xyoye.subtitle.format.FormatFactory
+import com.xyoye.subtitle.info.Caption
 import com.xyoye.subtitle.info.TimedTextObject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.util.Locale
 import kotlin.math.max
-import kotlin.math.min
 
 /**
  * Created by xyoye on 2020/12/14.
@@ -34,23 +37,47 @@ import kotlin.math.min
 class ExternalSubtitleManager(
     private val unsupportedFormatCallback: ((String, SubtitleRendererBackend) -> Unit)? = null
 ) {
-    private var mTimedTextObject: TimedTextObject? = null
+    private data class IndexedSubtitle(
+        val document: TimedTextObject
+    ) {
+        val captions: List<Caption> = document.captions.values.sortedBy { it.start.getMseconds() }
+        val maximumEnds =
+            LongArray(captions.size).also { ends ->
+                captions.forEachIndexed { index, caption ->
+                    ends[index] = max(if (index == 0) Long.MIN_VALUE else ends[index - 1], caption.end.getMseconds())
+                }
+            }
+    }
+
+    @Volatile private var subtitleIndex: IndexedSubtitle? = null
     private var backendOwner: SubtitleRenderer? = null
+    private var loadRevision = 0L
+
+    fun sharesKernelSelection(): Boolean = backendOwner?.sharesKernelSelection == true
 
     suspend fun loadSubtitle(subtitlePath: String): Boolean {
-        val resolvedPath = withContext(Dispatchers.IO) { resolveToLocalPath(subtitlePath) } ?: return false
-        backendOwner = null
+        val revision = ++loadRevision
+        val resolvedPath =
+            try {
+                withContext(Dispatchers.IO) { resolveToLocalPath(subtitlePath) }
+            } catch (error: IOException) {
+                Log.w("ExternalSubtitleManager", "Unable to read subtitle", error)
+                null
+            } ?: return false
+        currentCoroutineContext().ensureActive()
+        if (revision != loadRevision) return false
         val renderer = SubtitleRendererRegistry.current()
         if (renderer != null) {
             val extension = getFileExtension(resolvedPath).lowercase(Locale.ROOT)
             if (renderer.supportsExternalTrack(extension)) {
                 return withContext(Dispatchers.Main.immediate) {
                     val loaded = renderer.loadExternalSubtitle(resolvedPath)
+                    currentCoroutineContext().ensureActive()
+                    if (revision != loadRevision) return@withContext false
                     if (loaded) {
+                        if (backendOwner !== renderer) clearBackendSubtitle()
                         backendOwner = renderer
-                        mTimedTextObject = null
-                    } else {
-                        ToastCenter.showOriginalToast("加载字幕失败，请检查文件格式和内容")
+                        subtitleIndex = null
                     }
                     loaded
                 }
@@ -58,8 +85,12 @@ class ExternalSubtitleManager(
                 notifyUnsupportedFormat(extension, renderer.backend)
             }
         }
-        mTimedTextObject = withContext(Dispatchers.IO) { parserSource(resolvedPath) }
-        return mTimedTextObject != null
+        val parsed = withContext(Dispatchers.IO) { parserSource(resolvedPath) } ?: return false
+        currentCoroutineContext().ensureActive()
+        if (revision != loadRevision) return false
+        clearBackendSubtitle()
+        subtitleIndex = IndexedSubtitle(parsed)
+        return true
     }
 
     fun clearBackendSubtitle(): Boolean {
@@ -73,15 +104,16 @@ class ExternalSubtitleManager(
         if (backendOwner != null) {
             return null
         }
-        if (mTimedTextObject == null) {
+        if (subtitleIndex == null) {
             return null
         }
         return MixedSubtitle(SubtitleType.TEXT, findSubtitle(position))
     }
 
     fun release() {
+        loadRevision++
         clearBackendSubtitle()
-        mTimedTextObject = null
+        subtitleIndex = null
     }
 
     private fun notifyUnsupportedFormat(
@@ -99,48 +131,29 @@ class ExternalSubtitleManager(
      */
     private fun findSubtitle(position: Long): MutableList<SubtitleText> {
         val subtitleList = mutableListOf<SubtitleText>()
-        val timedTextObject = mTimedTextObject ?: return subtitleList
-
-        // 字幕初始时间
-        val minMs: Long = timedTextObject.captions.firstKey()
-        // 字幕结束时间
-        val maxMs: Long = timedTextObject.captions.lastKey()
-
-        // 当前进度未达字幕初始时间
-        if (position < minMs || minMs > maxMs) {
-            return subtitleList
+        val index = subtitleIndex ?: return subtitleList
+        val document = index.document
+        var low = 0
+        var high = index.captions.size
+        while (low < high) {
+            val middle = (low + high) ushr 1
+            if (index.captions[middle].start.getMseconds() - 1 <= position) low = middle + 1 else high = middle
         }
-
-        // 取当前进度前十秒
-        val startMs = max(minMs, position - 10 * 1000L)
-        // 取当前进度后十秒
-        val endMs = min(maxMs, position + 10 * 1000L)
-
-        // 当字幕与视频不匹配时，进度-10s任然会大于最大进度
-        if (startMs > endMs) {
-            return subtitleList
+        val end = low
+        low = 0
+        high = end
+        while (low < high) {
+            val middle = (low + high) ushr 1
+            if (index.maximumEnds[middle] < position) low = middle + 1 else high = middle
         }
-
-        // 获取二十秒间所有字幕
-        val subtitleCaptions = timedTextObject.captions.subMap(startMs, endMs)
-
-        // 遍历字幕，取当前时间字幕
-        for (caption in subtitleCaptions.values) {
-            val captionStartMs = caption.start.getMseconds()
-            val captionEndMs = caption.end.getMseconds()
-
-            // 1ms容错
-            if (position < captionStartMs - 1) {
-                break
-            }
-
-            // 1ms容错
-            if (position >= captionStartMs - 1L && position <= captionEndMs) {
+        for (i in low until end) {
+            val caption = index.captions[i]
+            if (position <= caption.end.getMseconds()) {
                 subtitleList.addAll(
                     SubtitleUtils.caption2Subtitle(
                         caption,
-                        timedTextObject.playResX,
-                        timedTextObject.playResY,
+                        document.playResX,
+                        document.playResY,
                     ),
                 )
             }
@@ -157,25 +170,23 @@ class ExternalSubtitleManager(
                 if (subtitleFile.exists()) {
                     val format = FormatFactory.findFormat(subtitlePath)
                     if (format == null) {
-                        ToastCenter.showOriginalToast("不支持的外挂字幕格式")
                         return null
                     }
                     val subtitleObj = format.parseFile(subtitleFile)
                     if (subtitleObj.captions.size == 0) {
-                        ToastCenter.showOriginalToast("外挂字幕内容为空")
                         return null
                     }
                     return subtitleObj
                 }
             }
-        } catch (e: FatalParsingException) {
-            PlayerErrorReporter.report(
-                e,
-                "ExternalSubtitleManager",
-                "parserSource",
-                "Fatal error parsing subtitle file: $subtitlePath",
-            )
-            ToastCenter.showOriginalToast("解析外挂字幕文件失败")
+        } catch (error: FatalParsingException) {
+            Log.w("ExternalSubtitleManager", "Invalid subtitle content", error)
+        } catch (error: IOException) {
+            Log.w("ExternalSubtitleManager", "Unable to read subtitle", error)
+        } catch (error: NumberFormatException) {
+            Log.w("ExternalSubtitleManager", "Invalid subtitle number", error)
+        } catch (error: IndexOutOfBoundsException) {
+            Log.w("ExternalSubtitleManager", "Missing subtitle fields", error)
         }
         return null
     }

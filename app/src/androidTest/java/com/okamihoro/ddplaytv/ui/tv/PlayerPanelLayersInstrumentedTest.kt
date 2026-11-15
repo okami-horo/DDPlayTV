@@ -22,10 +22,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.alibaba.android.arouter.launcher.ARouter
 import com.google.android.material.slider.Slider
 import com.okamihoro.ddplaytv.playback.withIndexedPlaybackFile
+import com.xyoye.common_component.config.AppConfig
 import com.xyoye.common_component.config.DanmuConfig
 import com.xyoye.common_component.config.PlayerConfig
 import com.xyoye.common_component.config.SubtitleConfig
 import com.xyoye.common_component.config.SubtitlePreferenceUpdater
+import com.xyoye.common_component.database.DatabaseProvider
 import com.xyoye.common_component.playback.handoff.PlaybackNavigation
 import com.xyoye.common_component.playback.handoff.PlaybackRequestInput
 import com.xyoye.common_component.playback.handoff.PlaybackRequestOrigin
@@ -82,6 +84,154 @@ class PlayerPanelLayersInstrumentedTest {
     @Before fun remote() {
         instrumentation.setInTouchMode(false)
     }
+
+    @Test fun subtitleFailuresPreserveCommittedSelectionAndDatabaseBinding() =
+        withPlayback(useReferenceBackground = false, grouped = false) { scenario, controller, _ ->
+            val directory = requireNotNull(context.getExternalFilesDir("a06-fixtures"))
+            val original = File(directory, "committed.srt").apply { writeText("1\n00:00:00,000 --> 00:01:50,000\nCommitted subtitle\n\n") }
+            val invalid = File(directory, "invalid.scc").apply { writeText("Scenarist_SCC V1.0\n\n00:00:01:00\tZZZZ\n") }
+            val empty = File(directory, "empty.scc").apply { writeText("") }
+            var source: com.xyoye.common_component.source.base.BaseVideoSource? = null
+            try {
+                scenario.onActivity {
+                    source = player(it).getVideoSource()
+                    player(it).recordPlayInfo()
+                }
+                val playback = requireNotNull(source)
+                val dao = DatabaseProvider.instance.getPlayHistoryDao()
+                await(scenario) {
+                    runBlocking { dao.getPlayHistory(playback.getUniqueKey(), playback.getStorageId()) } != null
+                }
+                scenario.onActivity { assertTrue(controller.addExtendTrack(VideoTrackBean.subtitle(original.path))) }
+                await(scenario) {
+                    runBlocking { dao.getPlayHistory(playback.getUniqueKey(), playback.getStorageId())?.subtitlePath } == original.path
+                }
+                for (path in listOf(invalid.path, invalid.path + ".missing.scc", empty.path)) {
+                    scenario.onActivity {
+                        assertTrue(controller.addExtendTrack(VideoTrackBean.subtitle(path)))
+                        assertEquals(original.path, playback.getSubtitlePath())
+                    }
+                    // Wait for the actual controller request to finish, including its failure boundary.
+                    await(scenario) {
+                        val subtitles = controller.getSubtitleController()
+                        val view =
+                            subtitles.javaClass
+                                .getDeclaredField("externalSubtitleView")
+                                .apply { isAccessible = true }
+                                .get(subtitles)
+                        !view.javaClass
+                            .getDeclaredField("mSubtitleLoading")
+                            .apply { isAccessible = true }
+                            .getBoolean(view)
+                    }
+                    scenario.onActivity {
+                        assertEquals(original.path, playback.getSubtitlePath())
+                        assertTrue(
+                            controlWrapper(it).getTracks(TrackType.SUBTITLE).any { track ->
+                                track.selected &&
+                                    track.name == original.name
+                            }
+                        )
+                    }
+                    assertEquals(
+                        original.path,
+                        runBlocking { dao.getPlayHistory(playback.getUniqueKey(), playback.getStorageId())?.subtitlePath }
+                    )
+                }
+                scenario.recreate()
+                await(scenario) {
+                    controlWrapper(it).getTracks(TrackType.SUBTITLE).any { track ->
+                        track.selected &&
+                            track.name == original.name
+                    }
+                }
+                assertEquals(
+                    original.path,
+                    runBlocking { dao.getPlayHistory(playback.getUniqueKey(), playback.getStorageId())?.subtitlePath }
+                )
+            } finally {
+                original.delete()
+                invalid.delete()
+                empty.delete()
+            }
+        }
+
+    @Test fun subtitlePickerFiltersXmlAndImportsMaintainedFormatsWithDpad() =
+        withPlayback(useReferenceBackground = false, grouped = false) { scenario, controller, _ ->
+            val directory = File(context.getExternalFilesDir("a06-fixtures"), "subtitle-picker").apply { mkdirs() }
+            val ttml = "<tt xmlns=\"http://www.w3.org/ns/ttml\"><body><div><p begin=\"0s\" end=\"110s\">Imported XML subtitle</p></div></body></tt>"
+            val documents =
+                listOf(
+                    "00-current.srt" to "1\n00:00:00,000 --> 00:01:50,000\nInitial subtitle\n\n",
+                    "01-subtitle.ssa" to
+                        "[Script Info]\nScriptType: v4.00+\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:00.00,0:01:50.00,Default,,0,0,0,,Imported SSA subtitle\n",
+                    "02-subtitle.vtt" to "WEBVTT\n\n00:00.000 --> 01:50.000\nImported VTT subtitle\n\n",
+                    "03-subtitle.dfxp" to ttml,
+                    "04-subtitle.xml" to ttml,
+                    "05-danmaku.xml" to "<i><d p=\"0,1\">danmaku</d></i>"
+                )
+            val files = documents.map { (name, text) -> File(directory, name).apply { writeText(text) } }
+            val savedDirectory = AppConfig.getLastOpenFolder().orEmpty()
+            try {
+                scenario.onActivity { assertTrue(controller.addExtendTrack(VideoTrackBean.subtitle(files.first().path))) }
+                await(scenario) {
+                    controlWrapper(it).getTracks(TrackType.SUBTITLE).any { track ->
+                        track.selected &&
+                            track.name == files.first().name
+                    }
+                }
+                for (file in files.drop(1).dropLast(1)) {
+                    key(KeyEvent.KEYCODE_MENU)
+                    await(scenario) {
+                        activePanel(controller)?.getSettingViewType() == SettingViewType.PLAYER_SETTING &&
+                            panel(controller).hasFocus()
+                    }
+                    focusPlayerSetting(scenario, "添加外挂字幕")
+                    key(KeyEvent.KEYCODE_DPAD_CENTER)
+                    await(scenario) {
+                        activePanel(controller)?.getSettingViewType() == SettingViewType.SWITCH_SOURCE &&
+                            it.findViewById<RecyclerView>(PlayerR.id.rv_file)?.adapter?.itemCount == 5 &&
+                            panel(controller).hasFocus()
+                    }
+                    scenario.onActivity {
+                        val adapter =
+                            it
+                                .findViewById<RecyclerView>(
+                                    PlayerR.id.rv_file
+                                ).adapter as com.xyoye.common_component.adapter.BaseAdapter
+                        val names =
+                            adapter.items.filterIsInstance<com.xyoye.data_component.bean.FileManagerBean>().map { item ->
+                                item.fileName
+                            }
+                        assertEquals(files.dropLast(1).map { item -> item.name }, names)
+                    }
+                    var focused = false
+                    repeat(10) {
+                        scenario.onActivity {
+                            focused = it.currentFocus
+                                ?.findViewById<TextView>(
+                                    PlayerR.id.file_name_tv
+                                )?.text == file.name
+                        }
+                        if (!focused) key(KeyEvent.KEYCODE_DPAD_DOWN)
+                    }
+                    assertTrue("${file.name} must be reachable by DPAD", focused)
+                    screenshot("picker-${file.extension}", "subtitle-repairs")
+                    key(KeyEvent.KEYCODE_DPAD_CENTER)
+                    await(scenario) {
+                        activePanel(controller)?.getSettingViewType() == SettingViewType.PLAYER_SETTING &&
+                            controlWrapper(it).getTracks(TrackType.SUBTITLE).any { track -> track.selected && track.name == file.name }
+                    }
+                    key(KeyEvent.KEYCODE_BACK)
+                    await(scenario) { !controller.getSettingController().isSettingViewShowing() }
+                    screenshot("rendered-${file.extension}", "subtitle-repairs")
+                }
+            } finally {
+                AppConfig.putLastOpenFolder(savedDirectory)
+                files.forEach { it.delete() }
+                directory.delete()
+            }
+        }
 
     @Test fun bottomDanmakuToggleKeepsFocusAndSidebarDetailsStayEditable() =
         withPlayback { scenario, controller, _ ->

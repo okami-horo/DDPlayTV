@@ -23,6 +23,45 @@ import org.junit.Test
 
 class ControlWrapperQualityRegressionTest {
     @Test
+    fun nativeControllerCommitPreservesItsSharedKernelSelection() {
+        val video = FakeVideoPlayer()
+        val subtitles =
+            FakeSubtitleController().apply {
+                setTrackSupport(TrackType.SUBTITLE, true)
+                sharedSelection = true
+            }
+        val wrapper = ControlWrapper(video, FakeVideoController(), FakeDanmuController(), subtitles, FakeSettingController())
+        val track = VideoTrackBean(name = "native.srt", type = TrackType.SUBTITLE, trackResource = "native.srt")
+        assertTrue(wrapper.addTrack(track))
+        assertEquals(listOf(track), subtitles.selectedTracks)
+        assertTrue(video.deselectedTypes.isEmpty())
+    }
+
+    @Test
+    fun asynchronousControllerLoad_commitsOnlyAfterSuccessfulCompletion() {
+        val video = FakeVideoPlayer()
+        val subtitles =
+            FakeSubtitleController().apply {
+                setTrackSupport(TrackType.SUBTITLE, true)
+                delayAddition = true
+            }
+        val controls = FakeVideoController()
+        val wrapper = ControlWrapper(video, controls, FakeDanmuController(), subtitles, FakeSettingController())
+        val track = VideoTrackBean(name = "external.scc", type = TrackType.SUBTITLE, trackResource = "external.scc")
+        var notifications = 0
+        assertTrue(wrapper.addTrack(track) { notifications++ })
+        assertTrue(subtitles.selectedTracks.isEmpty())
+        assertTrue(video.deselectedTypes.isEmpty())
+        assertTrue(controls.addedTracks.isEmpty())
+        assertEquals(0, notifications)
+        subtitles.completeAddition!!.invoke(track)
+        subtitles.completeAddition!!.invoke(track)
+        assertEquals(listOf(track), controls.addedTracks)
+        assertEquals(listOf(track), subtitles.selectedTracks)
+        assertEquals(1, notifications)
+    }
+
+    @Test
     fun unsupportedExternalFormat_usesTheCompatibilityControllerAndRemainsInTheMenu() {
         val video =
             FakeVideoPlayer().apply {
@@ -547,6 +586,25 @@ private class FakeSubtitleController :
     FakeTrackController(),
     InterSubtitleController {
     private var userSubtitleVisible = true
+    var sharedSelection = false
+
+    override fun sharesKernelSubtitleSelection(): Boolean = sharedSelection
+
+    var delayAddition = false
+    var completeAddition: ((VideoTrackBean) -> Unit)? = null
+
+    override fun addTrack(
+        track: VideoTrackBean,
+        onAdded: (VideoTrackBean) -> Unit
+    ): Boolean {
+        val accepted = addTrack(track)
+        if (delayAddition) {
+            completeAddition = onAdded
+        } else if (accepted) {
+            onAdded(track)
+        }
+        return accepted
+    }
 
     override fun toggleSubtitleVisible() {
         userSubtitleVisible = !userSubtitleVisible

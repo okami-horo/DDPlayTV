@@ -1,13 +1,17 @@
 package com.xyoye.common_component.storage
 
 import android.net.Uri
+import com.xyoye.common_component.extension.formatFileName
 import com.xyoye.common_component.storage.file.StorageFile
+import com.xyoye.common_component.utils.PathHelper
+import com.xyoye.common_component.utils.SubtitleXml
 import com.xyoye.common_component.utils.danmu.DanmuFinder
+import com.xyoye.common_component.utils.getDirPath
 import com.xyoye.common_component.utils.getFileNameNoExtension
 import com.xyoye.common_component.utils.getParentFolderName
 import com.xyoye.common_component.utils.isDanmuFile
+import com.xyoye.common_component.utils.subtitle.RemoteSubtitleCache
 import com.xyoye.common_component.utils.subtitle.SubtitleFinder
-import com.xyoye.common_component.utils.subtitle.SubtitleUtils
 import com.xyoye.data_component.bean.LocalDanmuBean
 import com.xyoye.data_component.data.DanmuEpisodeData
 import com.xyoye.data_component.entity.MediaLibraryEntity
@@ -81,17 +85,36 @@ abstract class AbstractStorage(
     }
 
     override suspend fun cacheSubtitle(file: StorageFile): String? {
-        val subtitleFile =
+        val candidates =
             directoryFiles
                 .filter { it.isFile() }
                 .run {
-                    SubtitleFinder.preferred(this, file.fileName()) { it.fileName() }
-                } ?: return null
-
-        val inputStream = openFile(subtitleFile) ?: return null
-        val directoryName = getParentFolderName(subtitleFile.filePath())
-        return SubtitleUtils.saveSubtitle(subtitleFile.fileName(), inputStream, directoryName)
+                    SubtitleFinder.candidates(this, file.fileName()) { it.fileName() }
+                }
+        for (candidate in candidates) {
+            cacheSubtitleFile(candidate)?.let { return it }
+        }
+        return null
     }
+
+    override suspend fun recoverSubtitle(
+        file: StorageFile,
+        name: String
+    ): String? {
+        val parent = pathFile(getDirPath(file.filePath(), "/").ifBlank { "/" }, isDirectory = true) ?: return null
+        openDirectory(parent, refresh = false)
+        val target = directoryFiles.filter { it.isFile() && it.fileName().formatFileName() == name }.singleOrNull() ?: return null
+        return cacheSubtitleFile(target)
+    }
+
+    protected suspend fun cacheSubtitleFile(file: StorageFile): String? =
+        RemoteSubtitleCache.save(
+            PathHelper.getSubtitleDirectory(),
+            "${library.mediaType}:${library.id}",
+            file.uniqueKey(),
+            file.fileName(),
+            validate = { candidate -> !file.fileName().endsWith(".xml", true) || SubtitleXml.isTtml(candidate.inputStream()) }
+        ) { openFile(file) }
 
     override fun supportSearch(): Boolean = false
 

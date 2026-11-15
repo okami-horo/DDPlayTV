@@ -144,6 +144,13 @@ class SubtitleController(
 
     override fun addTrack(track: VideoTrackBean): Boolean = externalSubtitleView.addTrack(track)
 
+    override fun addTrack(
+        track: VideoTrackBean,
+        onAdded: (VideoTrackBean) -> Unit
+    ): Boolean = externalSubtitleView.addTrack(track, onAdded)
+
+    override fun sharesKernelSubtitleSelection(): Boolean = externalSubtitleView.sharesKernelSelection()
+
     override fun getTracks(type: TrackType): List<VideoTrackBean> =
         externalSubtitleView
             .getAddedTrack()

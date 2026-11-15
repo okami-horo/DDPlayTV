@@ -19,6 +19,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -138,6 +139,32 @@ class MpvSurfaceLifecycleTest {
             await("empty interval before external subtitle", events) { pixels.get().count == 0 }
             assertTrue(runBlocking { bridge.loadExternalSubtitle(srt.absolutePath) })
             await("external SRT rendered by mpv", events) { pixels.get().count > 50 }
+            val committedSid = bridge.listTracks().single { it.external && it.selected }.id
+            runBlocking {
+                val dispatcher = StandardTestDispatcher()
+                val pending = launch(dispatcher) { bridge.loadExternalSubtitle(ass.absolutePath) }
+                dispatcher.scheduler.runCurrent()
+                await("native candidate prepared before continuation delivery", events) {
+                    bridge.listTracks().any { it.external && it.id != committedSid && it.selected }
+                }
+                instrumentation.waitForIdleSync()
+                pending.cancel()
+                dispatcher.scheduler.runCurrent()
+                pending.join()
+            }
+            await("cancellation before delivery retains the committed external track", events) {
+                bridge.listTracks().count { it.external } == 1 && bridge.listTracks().any { it.id == committedSid && it.selected }
+            }
+            assertFalse(runBlocking { bridge.loadExternalSubtitle(srt.absolutePath + ".missing") })
+            assertTrue(
+                "A failed replacement must retain the previous native external track",
+                bridge.listTracks().any {
+                    it.id ==
+                        committedSid &&
+                        it.selected
+                }
+            )
+            assertTrue(pixels.get().count > 50)
             val normalSize = pixels.get().count
             bridge.setSubtitleScale(100)
             await("native text scaling", events) { pixels.get().count > normalSize * 1.5 }
@@ -154,6 +181,7 @@ class MpvSurfaceLifecycleTest {
             assertTrue("Failed loads must not leave external tracks", bridge.listTracks().none { it.external })
 
             assertTrue(runBlocking { bridge.loadExternalSubtitle(ass.absolutePath) })
+            assertTrue("Replacement removes the old external menu resource", bridge.listTracks().count { it.external } == 1)
             bridge.seek(3200)
             await("external ASS rendered by mpv", events) { pixels.get().count > 50 }
             assertTrue(bridge.selectTrack(MpvNativeBridge.TRACK_TYPE_SUBTITLE, sid))
