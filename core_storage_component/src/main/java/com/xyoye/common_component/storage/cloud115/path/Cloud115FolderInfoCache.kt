@@ -10,7 +10,8 @@ internal class Cloud115FolderInfoCache(
 
     suspend fun resolveBreadcrumbIds(folderId: String): List<String> {
         val folder = folderId.trim()
-        if (folder.isBlank() || folder == ROOT_CID) {
+        require(folder.isNotBlank()) { "Missing 115 Cloud folder id" }
+        if (folder == ROOT_CID) {
             return emptyList()
         }
 
@@ -22,22 +23,19 @@ internal class Cloud115FolderInfoCache(
             breadcrumbIdCache.putIfAbsent(id, breadcrumb.subList(0, index + 1).toList())
         }
 
-        return breadcrumbIdCache[folder].orEmpty()
+        return breadcrumb
     }
 
     private suspend fun fetchBreadcrumbIds(folderId: String): List<String> {
         val response = repository.stat(cid = folderId).getOrThrow()
+        val paths = checkNotNull(response.paths) { "Missing paths in 115 Cloud folder response" }
+        check(paths.isNotEmpty()) { "Empty paths in 115 Cloud folder response" }
         val ids =
-            response.paths
-                .orEmpty()
-                .mapNotNull { it.fileId?.toString()?.trim() }
-                .filter { it.isNotBlank() && it != ROOT_CID }
+            paths
+                .map { checkNotNull(it.fileId) { "Missing id in 115 Cloud folder path" }.toString() }
+                .filter { it != ROOT_CID }
 
-        if (ids.isEmpty()) {
-            return listOf(folderId)
-        }
-
-        return if (ids.last() == folderId) ids else ids + folderId
+        return if (ids.lastOrNull() == folderId) ids else ids + folderId
     }
 
     companion object {

@@ -186,7 +186,7 @@ class BaiduPanStorage internal constructor(
                 t,
                 "BaiduPanStorage",
                 "openFile",
-                "storageId=${library.id} storageKey=$storageKey filePath=${runCatching { file.filePath() }.getOrNull()} fsId=$fsId",
+                "storageId=${library.id} storageKey=$storageKey filePath=${file.filePath()} fsId=$fsId",
             )
             throw t
         }
@@ -208,7 +208,7 @@ class BaiduPanStorage internal constructor(
                 return@runCatching directPlaybackTransport(upstream.url)
             }
 
-            val fileName = runCatching { file.fileName() }.getOrNull().orEmpty().ifEmpty { "video" }
+            val fileName = file.fileName().ifEmpty { "video" }
 
             val (mode, interval) =
                 when (playerType) {
@@ -247,9 +247,7 @@ class BaiduPanStorage internal constructor(
                 t,
                 "BaiduPanStorage",
                 "acquirePlaybackTransport",
-                "storageId=${library.id} storageKey=$storageKey filePath=${runCatching {
-                    file.filePath()
-                }.getOrNull()} fsId=$fsId playerType=$playerType",
+                "storageId=${library.id} storageKey=$storageKey filePath=${file.filePath()} fsId=$fsId playerType=$playerType",
             )
             throw t
         }
@@ -281,7 +279,7 @@ class BaiduPanStorage internal constructor(
                         t,
                         "BaiduPanStorage",
                         "rangeUnsupportedRefresh",
-                        "storageId=${library.id} storageKey=$storageKey filePath=${runCatching { file.filePath() }.getOrNull()} fsId=$fsId",
+                        "storageId=${library.id} storageKey=$storageKey filePath=${file.filePath()} fsId=$fsId",
                     )
                 }.getOrNull()
             }
@@ -382,7 +380,7 @@ class BaiduPanStorage internal constructor(
             )
         }
 
-        val cachedLength = runCatching { file.fileLength() }.getOrNull() ?: -1L
+        val cachedLength = file.fileLength()
 
         val entry =
             dlinkCache.resolve(

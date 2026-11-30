@@ -101,7 +101,7 @@ class Cloud115Storage internal constructor(
                 ?.byteStream()
         }.getOrElse { t ->
             val fid = file.payloadAs<Cloud115FileInfo>()?.fid.orEmpty()
-            val filePath = runCatching { file.filePath() }.getOrNull()
+            val filePath = file.filePath()
             val cookie = redactedCookie()
             LogFacade.e(
                 LogModule.STORAGE,
@@ -138,7 +138,7 @@ class Cloud115Storage internal constructor(
                 loadPage(cid, 0)
             }.getOrElse { t ->
                 if (t is kotlinx.coroutines.CancellationException) throw t
-                val dirPath = runCatching { file.filePath() }.getOrNull()
+                val dirPath = file.filePath()
                 val cookie = redactedCookie()
                 LogFacade.e(
                     LogModule.STORAGE,
@@ -211,7 +211,7 @@ class Cloud115Storage internal constructor(
         }
 
         state = PagedStorage.State.LOADING
-        val dirPath = runCatching { currentDirectory.filePath() }.getOrNull()
+        val dirPath = currentDirectory.filePath()
         return runCatching {
             val parentPath = currentDirectory.filePath()
             val items = loadPage(cid, pagingOffset)
@@ -306,7 +306,7 @@ class Cloud115Storage internal constructor(
 
             val upstream = resolveUpstream(file, forceRefresh = false)
 
-            val fileName = runCatching { file.fileName() }.getOrNull().orEmpty().ifBlank { "video" }
+            val fileName = file.fileName().ifBlank { "video" }
 
             val (mode, interval) =
                 when (playerType) {
@@ -345,7 +345,7 @@ class Cloud115Storage internal constructor(
         }.getOrElse { t ->
             if (t is kotlinx.coroutines.CancellationException) throw t
             val fid = file.payloadAs<Cloud115FileInfo>()?.fid.orEmpty()
-            val filePath = runCatching { file.filePath() }.getOrNull()
+            val filePath = file.filePath()
             val cookie = redactedCookie()
             LogFacade.e(
                 LogModule.STORAGE,
@@ -384,7 +384,7 @@ class Cloud115Storage internal constructor(
                         mapOf(
                             "storageId" to library.id.toString(),
                             "storageKey" to storageKey,
-                            "filePath" to runCatching { file.filePath() }.getOrNull().orEmpty(),
+                            "filePath" to file.filePath(),
                             "fid" to fid,
                         ),
                     )
@@ -398,7 +398,7 @@ class Cloud115Storage internal constructor(
                     }
                 }.onFailure { t ->
                     val fid = file.payloadAs<Cloud115FileInfo>()?.fid.orEmpty()
-                    val filePath = runCatching { file.filePath() }.getOrNull()
+                    val filePath = file.filePath()
                     val cookie = redactedCookie()
                     LogFacade.e(
                         LogModule.STORAGE,
@@ -452,7 +452,7 @@ class Cloud115Storage internal constructor(
         }
 
         val cid = directory?.let { resolveDirectoryCid(it) } ?: ROOT_CID
-        val dirPath = runCatching { directory?.filePath() }.getOrNull()
+        val dirPath = directory?.filePath()
         val response =
             runCatching {
                 repository
@@ -496,12 +496,7 @@ class Cloud115Storage internal constructor(
                 continue
             }
 
-            val breadcrumbIds =
-                try {
-                    folderInfoCache.resolveBreadcrumbIds(item.cid?.trim().orEmpty())
-                } catch (_: Exception) {
-                    emptyList()
-                }
+            val breadcrumbIds = folderInfoCache.resolveBreadcrumbIds(item.cid?.trim().orEmpty())
             val parentPath = buildParentPath(breadcrumbIds)
             files.add(Cloud115StorageFile(fileInfo = item, parentPath = parentPath, storage = this))
         }
@@ -557,7 +552,7 @@ class Cloud115Storage internal constructor(
         val fid = requireNonBlankIdentifier(payload.fid, "无效文件ID")
         val pickCode = requireNonBlankIdentifier(payload.pc, "无法获取播放链接（pick_code 为空）")
 
-        val cachedLength = runCatching { file.fileLength() }.getOrNull() ?: -1L
+        val cachedLength = file.fileLength()
 
         val entry =
             downUrlCache.resolve(fid = fid, forceRefresh = forceRefresh) {

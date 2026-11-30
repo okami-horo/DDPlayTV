@@ -94,7 +94,7 @@ class PlaybackHandoffInstrumentedTest {
     }
 
     private fun awaitSnapshot(matches: (JSONObject) -> Boolean) {
-        val cipher = KeystoreAesGcmCrypto("dandanplay.playback.handoff.aes", rsaKeyAlias = "dandanplay.playback.handoff.rsa")
+        val cipher = KeystoreAesGcmCrypto("dandanplay.playback.handoff.aes")
         val deadline = SystemClock.elapsedRealtime() + 2000
         while (SystemClock.elapsedRealtime() < deadline) {
             val encrypted = MMKV.mmkvWithID("dandanplay.playback.handoff").decodeString("state")

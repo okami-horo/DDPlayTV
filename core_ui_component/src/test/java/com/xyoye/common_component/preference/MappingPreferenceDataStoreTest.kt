@@ -1,7 +1,8 @@
 package com.xyoye.common_component.preference
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -22,18 +23,28 @@ class MappingPreferenceDataStoreTest {
     }
 
     @Test
-    fun getFallsBackToDefaultWhenReaderThrows() {
+    fun readerErrorsPropagateInsteadOfBecomingDefaults() {
+        val failure = IllegalStateException("broken reader")
         val store =
             MappingPreferenceDataStore(
                 dataStoreName = "TestStore",
-                booleanReaders = mapOf("bool_key" to { throw IllegalStateException("boom") }),
-                stringReaders = mapOf("string_key" to { throw IllegalStateException("boom") }),
-                intReaders = mapOf("int_key" to { throw IllegalStateException("boom") }),
+                booleanReaders = mapOf("bool_key" to { throw failure }),
+                stringReaders = mapOf("string_key" to { throw failure }),
+                intReaders = mapOf("int_key" to { throw failure }),
             )
 
-        assertFalse(store.getBoolean("bool_key", false))
-        assertEquals("default", store.getString("string_key", "default"))
-        assertEquals(-1, store.getInt("int_key", -1))
+        assertSame(failure, assertThrows(IllegalStateException::class.java) { store.getBoolean("bool_key", false) })
+        assertSame(failure, assertThrows(IllegalStateException::class.java) { store.getString("string_key", "default") })
+        assertSame(failure, assertThrows(IllegalStateException::class.java) { store.getInt("int_key", -1) })
+    }
+
+    @Test
+    fun unmappedReadersRetainDefaultValuesAndMappedNullRemainsNull() {
+        val store = MappingPreferenceDataStore("TestStore", stringReaders = mapOf("nullable" to { null }))
+        assertTrue(store.getBoolean("missing", true))
+        assertEquals("default", store.getString("missing", "default"))
+        assertEquals(42, store.getInt("missing", 42))
+        assertEquals(null, store.getString("nullable", "default"))
     }
 
     @Test
@@ -60,15 +71,29 @@ class MappingPreferenceDataStoreTest {
     }
 
     @Test
-    fun putMissingWriterDoesNothing() {
+    fun missingWritersAreConfigurationErrors() {
         val store =
             MappingPreferenceDataStore(
                 dataStoreName = "TestStore",
             )
 
-        store.putBoolean("missing_bool", true)
-        store.putString("missing_string", "value")
-        store.putInt("missing_int", 1)
+        assertThrows(UnsupportedOperationException::class.java) { store.putBoolean("missing_bool", true) }
+        assertThrows(UnsupportedOperationException::class.java) { store.putString("missing_string", "value") }
+        assertThrows(UnsupportedOperationException::class.java) { store.putInt("missing_int", 1) }
     }
 
+    @Test
+    fun writerErrorsCannotReturnAsSuccessfulWrites() {
+        val failure = IllegalStateException("broken writer")
+        val store =
+            MappingPreferenceDataStore(
+                dataStoreName = "TestStore",
+                booleanWriters = mapOf("bool_key" to { throw failure }),
+                stringWriters = mapOf("string_key" to { throw failure }),
+                intWriters = mapOf("int_key" to { throw failure })
+            )
+        assertSame(failure, assertThrows(IllegalStateException::class.java) { store.putBoolean("bool_key", true) })
+        assertSame(failure, assertThrows(IllegalStateException::class.java) { store.putString("string_key", "value") })
+        assertSame(failure, assertThrows(IllegalStateException::class.java) { store.putInt("int_key", 1) })
+    }
 }

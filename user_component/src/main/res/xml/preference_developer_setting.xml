@@ -24,6 +24,7 @@
             android:key="http_log_server_enable"
             android:title="@string/developer_http_log_server_title"
             android:summary="@string/developer_http_log_server_summary_off"
+            app:persistent="false"
             app:icon="@drawable/ic_app_setting" />
 
         <Preference
@@ -56,6 +57,7 @@
             android:summary="@string/developer_http_log_server_retention_summary"
             app:entries="@array/developer_http_log_retention_entries"
             app:entryValues="@array/developer_http_log_retention_values"
+            app:persistent="false"
             app:icon="@drawable/ic_app_setting" />
 
         <Preference
@@ -110,6 +112,7 @@
             android:key="developer_credential_plaintext_fallback"
             android:title="@string/developer_credential_plaintext_fallback_title"
             android:summary="@string/developer_credential_plaintext_fallback_summary_off"
+            app:persistent="false"
             app:icon="@drawable/ic_app_setting" />
 
         <Preference

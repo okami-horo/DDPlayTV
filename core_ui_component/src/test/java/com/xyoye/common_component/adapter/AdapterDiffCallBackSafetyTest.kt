@@ -1,16 +1,18 @@
 package com.xyoye.common_component.adapter
 
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class AdapterDiffCallBackSafetyTest {
     @Test
     fun areItemsTheSameReturnsFalseForMixedTypesWithUnsafeComparator() {
-        val creator = AdapterDiffCreator().apply {
-            areItemsTheSame { old, new ->
-                (old as MixedA).id == (new as MixedA).id
+        val creator =
+            AdapterDiffCreator().apply {
+                areItemsTheSame { old, new ->
+                    (old as MixedA).id == (new as MixedA).id
+                }
             }
-        }
         val callback =
             AdapterDiffCallBack(
                 oldData = listOf(MixedA(1)),
@@ -24,17 +26,18 @@ class AdapterDiffCallBackSafetyTest {
     }
 
     @Test
-    fun areContentsTheSameReturnsFalseWhenComparatorThrows() {
-        val creator = AdapterDiffCreator().apply {
-            areContentsTheSame { old, new ->
-                val oldItem = old as MixedA
-                val newItem = new as MixedA
-                if (oldItem.payload == "throw") {
-                    throw IllegalStateException("boom")
+    fun areContentsTheSamePropagatesComparatorErrors() {
+        val creator =
+            AdapterDiffCreator().apply {
+                areContentsTheSame { old, new ->
+                    val oldItem = old as MixedA
+                    val newItem = new as MixedA
+                    if (oldItem.payload == "throw") {
+                        throw IllegalStateException("boom")
+                    }
+                    oldItem.payload == newItem.payload
                 }
-                oldItem.payload == newItem.payload
             }
-        }
         val callback =
             AdapterDiffCallBack(
                 oldData = listOf(MixedA(1, "throw")),
@@ -42,9 +45,7 @@ class AdapterDiffCallBackSafetyTest {
                 diffCreator = creator,
             )
 
-        val same = callback.areContentsTheSame(0, 0)
-
-        assertFalse(same)
+        assertThrows(IllegalStateException::class.java) { callback.areContentsTheSame(0, 0) }
     }
 }
 

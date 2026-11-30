@@ -125,8 +125,8 @@ class AlistStorage(
         val upstream =
             getStorageFileProxyUrl(file) ?: getStorageFileUrl(file)
                 ?: throw TransportAcquisitionException(TransportAcquisitionFailure.UpstreamUnavailable)
-        val fileName = runCatching { file.fileName() }.getOrNull().orEmpty().ifEmpty { "video" }
-        val contentLength = runCatching { file.fileLength() }.getOrNull() ?: -1L
+        val fileName = file.fileName().ifEmpty { "video" }
+        val contentLength = file.fileLength()
 
         val (mode, interval) =
             when (playerType) {
@@ -165,7 +165,7 @@ class AlistStorage(
                         refreshed?.let { url ->
                             LocalProxy.UpstreamSource(
                                 url = url,
-                                contentLength = runCatching { file.fileLength() }.getOrNull() ?: -1L,
+                                contentLength = file.fileLength(),
                             )
                         }
                     }

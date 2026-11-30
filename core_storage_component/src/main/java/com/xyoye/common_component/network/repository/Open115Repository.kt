@@ -122,15 +122,8 @@ class Open115Repository(
                 var accessToken = tokenManager.requireAccessToken(forceRefresh = false)
                 var authRetried = false
 
-                var success: T? = null
-
-                while (success == null) {
-                    val response = call(accessToken)
-                    if (response.state) {
-                        success = response
-                        break
-                    }
-
+                var response = call(accessToken)
+                while (!response.state) {
                     if (!authRetried && isAuthExpiredCode(response.code)) {
                         LogFacade.w(
                             LogModule.STORAGE,
@@ -144,13 +137,14 @@ class Open115Repository(
                         )
                         authRetried = true
                         accessToken = tokenManager.refreshAccessToken(forceRefresh = true)
+                        response = call(accessToken)
                         continue
                     }
 
                     throw Open115ProApiException.from(code = response.code, message = response.message)
                 }
 
-                Result.success(success ?: throw IllegalStateException("Unreachable"))
+                Result.success(response)
             } catch (t: Throwable) {
                 LogFacade.e(
                     LogModule.STORAGE,

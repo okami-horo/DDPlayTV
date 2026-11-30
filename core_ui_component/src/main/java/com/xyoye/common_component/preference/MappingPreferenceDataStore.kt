@@ -1,7 +1,6 @@
 package com.xyoye.common_component.preference
 
 import androidx.preference.PreferenceDataStore
-import com.xyoye.common_component.utils.ErrorReportHelper
 
 open class MappingPreferenceDataStore(
     private val dataStoreName: String,
@@ -18,12 +17,7 @@ open class MappingPreferenceDataStore(
     ): Boolean {
         val resolvedKey = key ?: return super.getBoolean(key, defValue)
         val reader = booleanReaders[resolvedKey] ?: return super.getBoolean(key, defValue)
-        return read(
-            method = "getBoolean",
-            key = resolvedKey,
-            defaultValue = defValue,
-            action = reader,
-        )
+        return reader()
     }
 
     override fun putBoolean(
@@ -31,13 +25,10 @@ open class MappingPreferenceDataStore(
         value: Boolean
     ) {
         val resolvedKey = key ?: return super.putBoolean(key, value)
-        val writer = booleanWriters[resolvedKey] ?: return
-        write(
-            method = "putBoolean",
-            key = resolvedKey,
-        ) {
-            writer(value)
-        }
+        val writer =
+            booleanWriters[resolvedKey]
+                ?: throw UnsupportedOperationException("$dataStoreName: no Boolean writer for key $resolvedKey")
+        writer(value)
     }
 
     override fun getString(
@@ -46,12 +37,7 @@ open class MappingPreferenceDataStore(
     ): String? {
         val resolvedKey = key ?: return super.getString(key, defValue)
         val reader = stringReaders[resolvedKey] ?: return super.getString(key, defValue)
-        return read(
-            method = "getString",
-            key = resolvedKey,
-            defaultValue = defValue,
-            action = reader,
-        )
+        return reader()
     }
 
     override fun putString(
@@ -59,13 +45,10 @@ open class MappingPreferenceDataStore(
         value: String?
     ) {
         val resolvedKey = key ?: return super.putString(key, value)
-        val writer = stringWriters[resolvedKey] ?: return
-        write(
-            method = "putString",
-            key = resolvedKey,
-        ) {
-            writer(value)
-        }
+        val writer =
+            stringWriters[resolvedKey]
+                ?: throw UnsupportedOperationException("$dataStoreName: no String writer for key $resolvedKey")
+        writer(value)
     }
 
     override fun getInt(
@@ -74,12 +57,7 @@ open class MappingPreferenceDataStore(
     ): Int {
         val resolvedKey = key ?: return super.getInt(key, defValue)
         val reader = intReaders[resolvedKey] ?: return super.getInt(key, defValue)
-        return read(
-            method = "getInt",
-            key = resolvedKey,
-            defaultValue = defValue,
-            action = reader,
-        )
+        return reader()
     }
 
     override fun putInt(
@@ -87,60 +65,9 @@ open class MappingPreferenceDataStore(
         value: Int
     ) {
         val resolvedKey = key ?: return super.putInt(key, value)
-        val writer = intWriters[resolvedKey] ?: return
-        write(
-            method = "putInt",
-            key = resolvedKey,
-        ) {
-            writer(value)
-        }
-    }
-
-    private inline fun <T> read(
-        method: String,
-        key: String,
-        defaultValue: T,
-        action: () -> T,
-    ): T =
-        try {
-            action()
-        } catch (exception: Exception) {
-            reportException(
-                exception = exception,
-                method = method,
-                key = key,
-            )
-            defaultValue
-        }
-
-    private inline fun write(
-        method: String,
-        key: String,
-        action: () -> Unit,
-    ) {
-        try {
-            action()
-        } catch (exception: Exception) {
-            reportException(
-                exception = exception,
-                method = method,
-                key = key,
-            )
-        }
-    }
-
-    private fun reportException(
-        exception: Exception,
-        method: String,
-        key: String,
-    ) {
-        runCatching {
-            ErrorReportHelper.postCatchedExceptionWithContext(
-                exception,
-                dataStoreName,
-                method,
-                "Failed to handle preference value for key: $key",
-            )
-        }
+        val writer =
+            intWriters[resolvedKey]
+                ?: throw UnsupportedOperationException("$dataStoreName: no Int writer for key $resolvedKey")
+        writer(value)
     }
 }

@@ -31,10 +31,6 @@ object DevelopConfigTable {
     @MMKVFiled
     const val credentialPlaintextFallbackEnabled = false
 
-    // API < 23 时使用：RSA 包裹的 AES Key（Base64）
-    @MMKVFiled
-    const val devCredentialAesKeyWrapped = ""
-
     // 是否已自动显示认证弹窗
     @MMKVFiled
     const val isAutoShowAuthDialog = false

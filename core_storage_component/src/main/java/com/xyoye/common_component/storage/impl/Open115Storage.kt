@@ -99,7 +99,7 @@ class Open115Storage internal constructor(
                 mapOf(
                     "storageId" to library.id.toString(),
                     "storageKey" to storageKey,
-                    "filePath" to runCatching { file.filePath() }.getOrNull().orEmpty(),
+                    "filePath" to file.filePath(),
                     "fid" to fid,
                     "exception" to t::class.java.simpleName,
                 ),
@@ -109,7 +109,7 @@ class Open115Storage internal constructor(
                 t,
                 "Open115Storage",
                 "openFile",
-                "storageId=${library.id} storageKey=$storageKey filePath=${runCatching { file.filePath() }.getOrNull()} fid=$fid",
+                "storageId=${library.id} storageKey=$storageKey filePath=${file.filePath()} fid=$fid",
             )
             throw t
         }
@@ -254,7 +254,7 @@ class Open115Storage internal constructor(
 
             val upstream = resolveUpstream(file, forceRefresh = false)
 
-            val fileName = runCatching { file.fileName() }.getOrNull().orEmpty().ifBlank { "video" }
+            val fileName = file.fileName().ifBlank { "video" }
 
             val (mode, interval) =
                 when (playerType) {
@@ -300,7 +300,7 @@ class Open115Storage internal constructor(
                 mapOf(
                     "storageId" to library.id.toString(),
                     "storageKey" to storageKey,
-                    "filePath" to runCatching { file.filePath() }.getOrNull().orEmpty(),
+                    "filePath" to file.filePath(),
                     "fid" to fid,
                     "playerType" to playerType.name,
                     "exception" to t::class.java.simpleName,
@@ -311,9 +311,7 @@ class Open115Storage internal constructor(
                 t,
                 "Open115Storage",
                 "acquirePlaybackTransport",
-                "storageId=${library.id} storageKey=$storageKey filePath=${runCatching {
-                    file.filePath()
-                }.getOrNull()} fid=$fid playerType=${playerType.name}",
+                "storageId=${library.id} storageKey=$storageKey filePath=${file.filePath()} fid=$fid playerType=${playerType.name}",
             )
             throw t
         }
@@ -331,7 +329,7 @@ class Open115Storage internal constructor(
                         mapOf(
                             "storageId" to library.id.toString(),
                             "storageKey" to storageKey,
-                            "filePath" to runCatching { file.filePath() }.getOrNull().orEmpty(),
+                            "filePath" to file.filePath(),
                             "fid" to fid,
                         ),
                     )
@@ -352,7 +350,7 @@ class Open115Storage internal constructor(
                         mapOf(
                             "storageId" to library.id.toString(),
                             "storageKey" to storageKey,
-                            "filePath" to runCatching { file.filePath() }.getOrNull().orEmpty(),
+                            "filePath" to file.filePath(),
                             "fid" to fid,
                             "exception" to t::class.java.simpleName,
                         ),
@@ -362,7 +360,7 @@ class Open115Storage internal constructor(
                         t,
                         "Open115Storage",
                         "rangeUnsupportedRefresh",
-                        "storageId=${library.id} storageKey=$storageKey filePath=${runCatching { file.filePath() }.getOrNull()} fid=$fid",
+                        "storageId=${library.id} storageKey=$storageKey filePath=${file.filePath()} fid=$fid",
                     )
                 }.getOrNull()
             }
@@ -467,7 +465,7 @@ class Open115Storage internal constructor(
             throw IllegalStateException("无法获取播放链接（pick_code 为空）")
         }
 
-        val cachedLength = runCatching { file.fileLength() }.getOrNull() ?: -1L
+        val cachedLength = file.fileLength()
         val nowMs = System.currentTimeMillis()
 
         if (!forceRefresh) {

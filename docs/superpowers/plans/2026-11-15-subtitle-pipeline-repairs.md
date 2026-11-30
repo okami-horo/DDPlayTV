@@ -207,3 +207,38 @@ R07 的真实音视频样本包含 SimpleBlock 与 BlockGroup；损坏块后视�
 上述实现与验证阶段没有访问实体电视、升级版本、构建 Release 或提交。真实云账号/多协议现场下载故障注入、PGS 等位图几何、HDR/长期性能和实体电视验收不由这些本地结果证明。自动编码检测仍有短文本/多种编码均合法时的启发式限制；来源无法确认的旧缓存保留历史并要求重新添加。原 115 视频问题继续保持用户确认关闭。
 
 用户随后调用 git-commit 授权提交本轮字幕修复。提交范围包括字幕源码、回归与媒体夹具、专项审计及执行/维护记录；共享文档仅暂存字幕相关段落，防御性编程修复及其文档继续保留在工作区。上述验证针对已记录的完整工作区，不另称为移除并发改动后的独立构建。
+
+<a id="release-429"></a>
+
+## 4.2.9 Release 打包（2026-11-15）
+
+用户在字幕提交 `f3023abf5c40f6d12a3e939a77f36403ad1cf8d3` 后明确要求「版本号+1打包release」。`buildSrc/src/main/java/Versions.kt` 的 `versionName` 从 `4.2.8` 增至 `4.2.9`，`versionCode` 从 `75` 增至 `76`。以当前工作区打包，包含已提交字幕修复及原有未提交的防御性编程修复；没有回退或另行提交这些内容。
+
+- 使用 `scripts/dev-env/gradlew-local.bat :app:assembleRelease --offline --console=plain --max-workers=2`，附加以字符串数组传递的 `-Pkotlin.incremental=false`、`-Pkotlin.compiler.execution.strategy=in-process`。沿用进程级 JVM Unix-domain/临时目录规避，目录为 `.tmp/r429-jvm`；精确参数见 `.tmp/release-4.2.9/build-command.json`。
+- 首轮未引用的点号参数被 PowerShell 拆分，报 `Task '.incremental=false' not found`，**BUILD FAILED in 1m 21s**；保存 `assemble-release-argument-failure.log`。修正参数传递后，`assemble-release.log` 尾部确认 **BUILD SUCCESSFUL in 10m 54s**，689 项任务（686 执行、3 项最新），包含 `lintVitalRelease`。既有 mpv Kotlin metadata 的 lint 诊断没有令最终命令失败。
+- 三个实际 APK 的 manifest 和输出 metadata 均确认 `com.okamihoro.ddplaytv`、`4.2.9 / 76`、非 debuggable 和对应 ABI；签名验证、ZIP 完整性、`zipalign -c -p 4` 全部通过。
+- 当前 Release 凭据未配置，依现有构建逻辑回退到调试签名。三个包的证书与上一版 4.2.8 一致，SHA-256 为 `e1b82b2732cb93db0c809d21e2f0c90ef3bdd4958c2fc89ef217c082a070cdc6`；没有修改签名配置。
+- DEX 中核对来源缓存、TTML 分类、SCC/STL 索引、SRT 规范化和坏字幕组恢复的代码标记；每个 ABI 的 libass、字幕桥接与 mpv 原生库均存在。字幕测试类和压缩字幕测试媒体没有打入 Release。
+- 校验脚本与结果见 `.tmp/release-4.2.9/verify.py`、`verification.json`。`source-hashes-before.json`、`source-verification.json` 核对构建及 APK 校验期间源码未变化；构建后仅补写本节和记忆记录。
+
+产物目录：`app/build/outputs/apk/release/`。
+
+| APK | 大小（字节） | SHA-256 |
+| --- | ---: | --- |
+| `ddplaytv_v4.2.9_arm64-v8a-release.apk` | 68,380,262 | `1929593fd1d5167cdf998f07a64984cf1bcb688ca12ccceec1f8e026a6e0d49c` |
+| `ddplaytv_v4.2.9_armeabi-v7a-release.apk` | 64,616,606 | `3812e96f54c50a13bb983077bf9810da7605ab9c0473f7fb097480036e913839` |
+| `ddplaytv_v4.2.9_universal-release.apk` | 102,450,122 | `b4b91e7a79904e167339a358d3b24e8fc819fe1c12b845ea2eee4cbf3da98fed` |
+
+本阶段递增版本并验证 Release 构建与 APK，没有重复前述 JVM/模拟器验证，没有安装或操作实体电视，也没有新增提交、推送或远端发布。前文无 Release/版本变更的表述属于此前字幕实施阶段，不否定本节后续授权的打包结果；实体电视验收继续独立记录。
+
+<a id="release-429-tv-install"></a>
+
+## 4.2.9 电视安装（2026-11-15）
+
+用户随后要求「连接到tv然后安装」。使用私有 ADB 端口 `5133` 连接已有记录的 `192.168.31.70:5555`，现场确认 `device`、Hisense / VIDAA_TV / Android 11、已完成启动及 ARM64 支持。安装前实际版本为 `4.2.8 / 75`。
+
+核对 ARM64 APK 仍与本节打包校验的哈希一致后，执行 `adb install -r`，返回 **Success**。安装后实际读回 **4.2.9 / 76**，更新时间为 **16:04:00**；已安装 `base.apk` 的 SHA-256 与本地 ARM64 包一致，均为 `1929593fd1d5167cdf998f07a64984cf1bcb688ca12ccceec1f8e026a6e0d49c`。UID `10111`、首次安装时间 `2026-02-12 10:47:55` 保持不变；未卸载或清空数据。
+
+证据位于 `.tmp/release-4.2.9/`：`tv-device.json`、`tv-connect.log`、`tv-install.log`、`tv-package-before.log`、`tv-package-after.log`、`tv-installed-apk.sha256` 和 `tv-install-verification.json`。
+
+**16:05:02 +08:00** 已断开本次 TV 连接并关闭私有 ADB，核对任务 PID 与 5133 监听均为 0，见 `tv-cleanup-verification.json`。本阶段未主动启动应用、导航、播放、截图或修改设置；安装及包身份验证不代表实体电视运行/视觉验收。本次没有新增提交、推送或远端发布。

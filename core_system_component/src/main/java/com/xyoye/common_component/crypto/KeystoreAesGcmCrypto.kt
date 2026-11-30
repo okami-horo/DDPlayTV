@@ -1,33 +1,20 @@
 package com.xyoye.common_component.crypto
 
-import android.os.Build
-import android.security.KeyPairGeneratorSpec
 import android.util.Base64
-import androidx.annotation.RequiresApi
-import com.tencent.mmkv.MMKV
-import com.xyoye.common_component.base.app.BaseApplication
-import java.math.BigInteger
 import java.security.KeyStore
-import java.security.SecureRandom
-import java.util.Calendar
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.SecretKeySpec
-import javax.security.auth.x500.X500Principal
 
 /**
  * Keystore-backed AES-GCM string crypto helper.
  *
  * - Output format: `ddenc1:<base64(iv)>:<base64(cipherText)>`
- * - API >= 23: AES key stored in AndroidKeyStore
- * - API < 23: AES key generated in memory and wrapped by an RSA key pair stored in AndroidKeyStore
+ * - AES key stored in AndroidKeyStore (minimum supported API: 25)
  */
 class KeystoreAesGcmCrypto(
-    private val aesKeyAlias: String,
-    private val wrappedKeyStore: WrappedKeyStore = MmkvWrappedKeyStore(),
-    private val rsaKeyAlias: String = DEFAULT_RSA_KEY_ALIAS
+    private val aesKeyAlias: String
 ) {
     fun isEncrypted(value: String?): Boolean = value?.startsWith(ENCRYPTED_PREFIX) == true
 
@@ -64,27 +51,18 @@ class KeystoreAesGcmCrypto(
     private fun base64Decode(value: String): ByteArray = Base64.decode(value, Base64.NO_WRAP)
 
     private fun getOrCreateSecretKey(): SecretKey? =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            getOrCreateSecretKeyM()
-        } else {
-            getOrCreateSecretKeyPreM()
-        }
-
-    @RequiresApi(Build.VERSION_CODES.M)
-    private fun getOrCreateSecretKeyM(): SecretKey? =
         runCatching {
             val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
             if (keyStore.containsAlias(aesKeyAlias)) {
                 return keyStore.getKey(aesKeyAlias, null) as? SecretKey
             }
             // Only a new key may fall back to 128 bits; read failures must preserve existing keys.
-            runCatching { generateSecretKeyM(256) }
-                .recoverCatching { generateSecretKeyM(128) }
+            runCatching { generateSecretKey(256) }
+                .recoverCatching { generateSecretKey(128) }
                 .getOrThrow()
         }.getOrNull()
 
-    @RequiresApi(Build.VERSION_CODES.M)
-    private fun generateSecretKeyM(keySize: Int): SecretKey {
+    private fun generateSecretKey(keySize: Int): SecretKey {
         val keyGenerator = KeyGenerator.getInstance("AES", KEYSTORE_PROVIDER)
         val spec =
             android.security.keystore.KeyGenParameterSpec
@@ -101,119 +79,10 @@ class KeystoreAesGcmCrypto(
         return keyGenerator.generateKey()
     }
 
-    private fun getOrCreateSecretKeyPreM(): SecretKey? =
-        runCatching {
-            ensureRsaKeyPair()
-
-            val wrappedKey = wrappedKeyStore.readWrappedKey(aesKeyAlias)
-            if (!wrappedKey.isNullOrBlank()) {
-                unwrapAesKeyWithOaep(wrappedKey)?.let { return it }
-                unwrapAesKeyWithLegacyPkcs1(wrappedKey)?.let { legacyKey ->
-                    wrapAesKey(legacyKey.encoded ?: return@let)?.let {
-                        wrappedKeyStore.writeWrappedKey(aesKeyAlias, it)
-                    }
-                    return legacyKey
-                }
-            }
-
-            val rawKey = ByteArray(16).apply { SecureRandom().nextBytes(this) }
-            val newWrappedKey = wrapAesKey(rawKey) ?: return null
-            wrappedKeyStore.writeWrappedKey(aesKeyAlias, newWrappedKey)
-            SecretKeySpec(rawKey, "AES")
-        }.getOrNull()
-
-    private fun ensureRsaKeyPair() {
-        val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
-        if (keyStore.containsAlias(rsaKeyAlias)) return
-
-        val context = BaseApplication.getAppContext()
-        val start = Calendar.getInstance()
-        val end = Calendar.getInstance().apply { add(Calendar.YEAR, 30) }
-
-        val spec =
-            KeyPairGeneratorSpec
-                .Builder(context)
-                .setAlias(rsaKeyAlias)
-                .setSubject(X500Principal("CN=$rsaKeyAlias"))
-                .setSerialNumber(BigInteger.ONE)
-                .setStartDate(start.time)
-                .setEndDate(end.time)
-                .build()
-
-        val generator = java.security.KeyPairGenerator.getInstance("RSA", KEYSTORE_PROVIDER)
-        generator.initialize(spec)
-        generator.generateKeyPair()
-    }
-
-    private fun wrapAesKey(rawKey: ByteArray): String? =
-        runCatching {
-            val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
-            val publicKey = keyStore.getCertificate(rsaKeyAlias)?.publicKey ?: return null
-            val cipher = createRsaOaepCipher() ?: return null
-            cipher.init(Cipher.ENCRYPT_MODE, publicKey)
-            base64Encode(cipher.doFinal(rawKey))
-        }.getOrNull()
-
-    private fun unwrapAesKeyWithOaep(wrappedKey: String): SecretKey? =
-        runCatching {
-            val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
-            val privateKey = keyStore.getKey(rsaKeyAlias, null) ?: return null
-            val cipher = createRsaOaepCipher() ?: return null
-            cipher.init(Cipher.DECRYPT_MODE, privateKey)
-            val rawKey = cipher.doFinal(base64Decode(wrappedKey))
-            SecretKeySpec(rawKey, "AES")
-        }.getOrNull()
-
-    @Suppress("kotlin:S5542")
-    private fun unwrapAesKeyWithLegacyPkcs1(wrappedKey: String): SecretKey? =
-        runCatching {
-            val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
-            val privateKey = keyStore.getKey(rsaKeyAlias, null) ?: return null
-            // Legacy fallback to keep pre-OAEP wrapped keys readable during migration. // NOSONAR
-            val cipher = Cipher.getInstance(LEGACY_RSA_WRAP_TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, privateKey)
-            val rawKey = cipher.doFinal(base64Decode(wrappedKey))
-            SecretKeySpec(rawKey, "AES")
-        }.getOrNull()
-
-    private fun createRsaOaepCipher(): Cipher? =
-        runCatching { Cipher.getInstance(RSA_OAEP_SHA256_TRANSFORMATION) }
-            .recoverCatching { Cipher.getInstance(RSA_OAEP_SHA1_TRANSFORMATION) }
-            .getOrNull()
-
     private companion object {
         private const val ENCRYPTED_PREFIX = "ddenc1:"
         private const val ENCRYPTED_DELIMITER = ":"
 
         private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
-        private const val DEFAULT_RSA_KEY_ALIAS = "dandanplay.crypto.rsa"
-
-        private const val RSA_OAEP_SHA256_TRANSFORMATION = "RSA/ECB/OAEPWithSHA-256AndMGF1Padding"
-        private const val RSA_OAEP_SHA1_TRANSFORMATION = "RSA/ECB/OAEPWithSHA-1AndMGF1Padding"
-        private const val LEGACY_RSA_WRAP_TRANSFORMATION = "RSA/ECB/PKCS1Padding"
-    }
-}
-
-interface WrappedKeyStore {
-    fun readWrappedKey(aesKeyAlias: String): String?
-
-    fun writeWrappedKey(
-        aesKeyAlias: String,
-        wrappedKey: String
-    )
-}
-
-class MmkvWrappedKeyStore(
-    private val mmkvId: String = "dandanplay.crypto.wrapped_keys"
-) : WrappedKeyStore {
-    private val kv: MMKV by lazy { MMKV.mmkvWithID(mmkvId) }
-
-    override fun readWrappedKey(aesKeyAlias: String): String? = kv.decodeString(aesKeyAlias)
-
-    override fun writeWrappedKey(
-        aesKeyAlias: String,
-        wrappedKey: String
-    ) {
-        kv.encode(aesKeyAlias, wrappedKey)
     }
 }

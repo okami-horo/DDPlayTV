@@ -218,15 +218,8 @@ class BaiduPanRepository(
                 var authRetried = false
                 var rateRetried = 0
 
-                var success: T? = null
-
-                while (success == null) {
-                    val response = call(accessToken)
-                    if (response.errno == 0) {
-                        success = response
-                        break
-                    }
-
+                var response = call(accessToken)
+                while (response.errno != 0) {
                     if (!authRetried && response.errno in AUTH_ERRNOS) {
                         LogFacade.w(
                             LogModule.STORAGE,
@@ -240,6 +233,7 @@ class BaiduPanRepository(
                         )
                         authRetried = true
                         accessToken = tokenManager.refreshAccessToken(forceRefresh = true)
+                        response = call(accessToken)
                         continue
                     }
 
@@ -258,13 +252,14 @@ class BaiduPanRepository(
                         )
                         delay(delayMs)
                         rateRetried++
+                        response = call(accessToken)
                         continue
                     }
 
                     throw BaiduPanXpanException.from(errno = response.errno, message = response.errmsg)
                 }
 
-                Result.success(success ?: throw IllegalStateException("Unreachable"))
+                Result.success(response)
             } catch (t: Throwable) {
                 LogFacade.e(
                     LogModule.STORAGE,

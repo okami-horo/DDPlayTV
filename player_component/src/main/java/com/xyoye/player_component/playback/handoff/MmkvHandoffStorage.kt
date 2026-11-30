@@ -26,8 +26,7 @@ internal class MmkvHandoffStorage : HandoffBlobStorage {
 internal class KeystoreHandoffCipher : HandoffCipher {
     private val crypto by lazy {
         KeystoreAesGcmCrypto(
-            aesKeyAlias = "dandanplay.playback.handoff.aes",
-            rsaKeyAlias = "dandanplay.playback.handoff.rsa"
+            aesKeyAlias = "dandanplay.playback.handoff.aes"
         )
     }
 

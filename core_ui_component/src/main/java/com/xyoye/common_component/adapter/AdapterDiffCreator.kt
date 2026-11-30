@@ -41,12 +41,7 @@ class AdapterDiffCreator {
         if (oldData::class != newData::class) {
             return false
         }
-        if (areItemsTheSame == null) {
-            return oldData == newData
-        }
-        return runCatching {
-            areItemsTheSame!!.invoke(oldData, newData)
-        }.getOrDefault(false)
+        return areItemsTheSame?.invoke(oldData, newData) ?: (oldData == newData)
     }
 
     fun isSameContent(
@@ -59,12 +54,7 @@ class AdapterDiffCreator {
         if (oldData::class != newData::class) {
             return false
         }
-        if (areContentsTheSame == null) {
-            return oldData == newData
-        }
-        return runCatching {
-            areContentsTheSame!!.invoke(oldData, newData)
-        }.getOrDefault(false)
+        return areContentsTheSame?.invoke(oldData, newData) ?: (oldData == newData)
     }
 
     private fun generateNewData(data: Any): Any {

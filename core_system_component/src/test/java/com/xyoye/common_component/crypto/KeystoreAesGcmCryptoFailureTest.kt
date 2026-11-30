@@ -1,6 +1,7 @@
 package com.xyoye.common_component.crypto
 
 import android.security.keystore.KeyGenParameterSpec
+import com.xyoye.common_component.config.CredentialCrypto
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -32,18 +33,7 @@ import javax.crypto.spec.SecretKeySpec
 @Config(manifest = Config.NONE)
 class KeystoreAesGcmCryptoFailureTest {
     private var previousProvider: Provider? = null
-    private val crypto =
-        KeystoreAesGcmCrypto(
-            "fixture",
-            object : WrappedKeyStore {
-                override fun readWrappedKey(aesKeyAlias: String): String? = null
-
-                override fun writeWrappedKey(
-                    aesKeyAlias: String,
-                    wrappedKey: String
-                ) = Unit
-            }
-        )
+    private val crypto = KeystoreAesGcmCrypto("fixture")
 
     @Before fun installProvider() {
         previousProvider = Security.getProvider("AndroidKeyStore")
@@ -101,6 +91,40 @@ class KeystoreAesGcmCryptoFailureTest {
         assertEquals(listOf(256, 128), generatedSizes)
         assertEquals("password", crypto.decrypt(requireNotNull(encrypted)))
         assertEquals(listOf(256, 128), generatedSizes)
+    }
+
+    @Test fun developerReadFailurePreservesExistingCredentials() {
+        val encrypted = requireNotNull(CredentialCrypto.encrypt("developer-secret"))
+        val original = key
+        generatedSizes.clear()
+        failRead = true
+        assertNull(CredentialCrypto.decrypt(encrypted))
+        assertNull(CredentialCrypto.encrypt("replacement"))
+        assertEquals(emptyList<Int>(), generatedSizes)
+        assertSame(original, key)
+        failRead = false
+        assertEquals("developer-secret", CredentialCrypto.decrypt(encrypted))
+    }
+
+    @Test fun developerLoadFailurePreservesExistingCredentials() {
+        val encrypted = requireNotNull(CredentialCrypto.encrypt("developer-secret"))
+        val original = key
+        generatedSizes.clear()
+        failLoad = true
+        assertNull(CredentialCrypto.decrypt(encrypted))
+        assertNull(CredentialCrypto.encrypt("replacement"))
+        assertEquals(emptyList<Int>(), generatedSizes)
+        assertSame(original, key)
+        failLoad = false
+        assertEquals("developer-secret", CredentialCrypto.decrypt(encrypted))
+    }
+
+    @Test fun developerCreationRetainsCiphertextFormatAndKeySizeFallback() {
+        reject256 = true
+        val encrypted = requireNotNull(CredentialCrypto.encrypt("developer-secret"))
+        assertEquals("ddenc1", encrypted.substringBefore(':'))
+        assertEquals(listOf(256, 128), generatedSizes)
+        assertEquals("developer-secret", CredentialCrypto.decrypt(encrypted))
     }
 
     class Store : KeyStoreSpi() {

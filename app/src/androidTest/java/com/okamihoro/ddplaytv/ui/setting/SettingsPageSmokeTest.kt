@@ -2,11 +2,14 @@ package com.okamihoro.ddplaytv.ui.setting
 
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
+import androidx.preference.ListPreference
 import androidx.preference.Preference
+import androidx.preference.SwitchPreference
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rubensousa.dpadrecyclerview.DpadRecyclerView
+import com.xyoye.common_component.log.LogSystem
 import com.xyoye.user_component.ui.activities.setting_app.SettingAppActivity
 import com.xyoye.user_component.ui.activities.setting_developer.SettingDeveloperActivity
 import com.xyoye.user_component.ui.activities.setting_player.SettingPlayerActivity
@@ -16,6 +19,7 @@ import com.xyoye.user_component.ui.fragment.DeveloperSettingFragment
 import com.xyoye.user_component.ui.fragment.PlayerSettingFragment
 import com.xyoye.user_component.ui.fragment.SubtitleSettingFragment
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -123,6 +127,44 @@ class SettingsPageSmokeTest {
                     fragment.findPreference<Preference>("dark_mode"),
                 )
             }
+        }
+    }
+
+    @Test
+    fun developerManualSettingsUseEffectiveValuesAcrossRecreation() {
+        val original = LogSystem.getHttpLogServerState()
+        try {
+            ActivityScenario.launch(SettingDeveloperActivity::class.java).use { scenario ->
+                withFragmentByTag<DeveloperSettingFragment>(scenario, "DeveloperSettingFragment") { fragment ->
+                    val server = requireNotNull(fragment.findPreference<SwitchPreference>("http_log_server_enable"))
+                    val retention = requireNotNull(fragment.findPreference<ListPreference>("http_log_server_retention_days"))
+                    val requestedDays = retention.entryValues.first { it.toString() != original.retention.days.toString() }.toString()
+                    assertFalse(server.callChangeListener(!original.enabled))
+                    assertEquals(!original.enabled, LogSystem.getHttpLogServerState().enabled)
+                    assertEquals(!original.enabled, server.isChecked)
+                    assertFalse(retention.callChangeListener(requestedDays))
+                    val effectiveDays = LogSystem.getHttpLogServerState().retention.days
+                    assertTrue(effectiveDays == requestedDays.toInt() || effectiveDays == 7)
+                    assertEquals(effectiveDays.toString(), retention.value)
+                }
+                scenario.recreate()
+                withFragmentByTag<DeveloperSettingFragment>(scenario, "DeveloperSettingFragment") { fragment ->
+                    assertEquals(
+                        LogSystem.getHttpLogServerState().enabled,
+                        requireNotNull(fragment.findPreference<SwitchPreference>("http_log_server_enable")).isChecked
+                    )
+                    assertEquals(
+                        LogSystem
+                            .getHttpLogServerState()
+                            .retention.days
+                            .toString(),
+                        requireNotNull(fragment.findPreference<ListPreference>("http_log_server_retention_days")).value
+                    )
+                }
+            }
+        } finally {
+            LogSystem.setHttpLogServerEnabled(original.enabled)
+            LogSystem.setHttpLogRetentionDays(original.retention.days)
         }
     }
 

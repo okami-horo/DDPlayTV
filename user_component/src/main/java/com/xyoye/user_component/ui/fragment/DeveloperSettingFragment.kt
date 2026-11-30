@@ -230,7 +230,6 @@ class DeveloperSettingFragment : BasePreferenceFragmentCompat() {
         }
 
         findPreference<ListPreference>(KEY_HTTP_LOG_SERVER_RETENTION_DAYS)?.apply {
-            isPersistent = false
             setOnPreferenceChangeListener { _, newValue ->
                 val requestedDays = (newValue as? String)?.toIntOrNull() ?: return@setOnPreferenceChangeListener false
                 val updated = LogSystem.setHttpLogRetentionDays(requestedDays)
@@ -750,7 +749,6 @@ class DeveloperSettingFragment : BasePreferenceFragmentCompat() {
             booleanReaders =
                 mapOf(
                     KEY_APP_LOG_ENABLE to { LogSystem.getRuntimeState().debugSessionEnabled },
-                    KEY_HTTP_LOG_SERVER_ENABLE to { LogSystem.getHttpLogServerState().enabled },
                 ),
             booleanWriters =
                 mapOf(
