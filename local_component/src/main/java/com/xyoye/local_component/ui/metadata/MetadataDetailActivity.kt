@@ -47,11 +47,13 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
     private var current = MetadataLibraryState()
     private var selectedSeason: Int? = null
     private var groups = emptyMap<String, List<MediaAsset>>()
+    private var episodeVersions = emptyMap<Pair<Int, Int>, EpisodeVersions>()
+    private var episodePicker: EpisodePicker? = null
     private var allAssets = emptyList<MediaAsset>()
     private var projected = emptyList<MetadataHistory>()
     private var recent: MetadataHistory? = null
+    private var startEpisode: Pair<Int, Int>? = null
     private var startCopies = emptyList<MediaAsset>()
-    private var resumeCopies = emptyList<MediaAsset>()
     private var playableIds = emptySet<Long>()
     private var sources = emptyMap<Int, String>()
     private var rowsJob: Job? = null
@@ -70,7 +72,13 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
     private val files =
         MetadataEpisodeAdapter { key ->
             val parts = key.split(':')
-            chooseFiles(groups[key].orEmpty(), false, parts.getOrNull(1)?.toIntOrNull(), parts.getOrNull(2)?.toIntOrNull())
+            val season = parts.getOrNull(1)?.toIntOrNull()
+            val episode = parts.getOrNull(2)?.toIntOrNull()
+            if (season != null && episode != null) {
+                chooseEpisode(season to episode)
+            } else {
+                chooseFiles(groups[key].orEmpty(), false)
+            }
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -126,10 +134,9 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
             playbackFailure = null
             val latest = recent
             if (latest?.asset?.available == false) {
-                val episode = latest.episodes.firstOrNull()
-                chooseFiles(resumeCopies, false, episode?.seasonNumber, episode?.episodeNumber)
+                latest.episodes.firstOrNull()?.let { showEpisodePicker(it.seasonNumber to it.episodeNumber) }
             } else {
-                latest?.let { viewModel.play(it.history) } ?: chooseFiles(startCopies, false)
+                latest?.let { viewModel.play(it.history) } ?: startEpisode?.let(::chooseEpisode) ?: chooseFiles(startCopies, false)
             }
         }
         if (kind == "tv") {
@@ -229,6 +236,11 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
         super.onStop()
     }
 
+    override fun onDestroy() {
+        episodePicker?.dialog?.dismiss()
+        super.onDestroy()
+    }
+
     private fun render() {
         rowsJob?.cancel()
         val state = current
@@ -250,6 +262,13 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                 link.assetId in assetIds &&
                     bound[link.assetId]?.let { it.state == "MATCHED" && it.failure != "FILE_CHANGED" } == true
             }
+        val linksByAsset = links.groupBy { it.assetId }
+        val versionsByEpisode =
+            assets
+                .flatMap { asset ->
+                    linksByAsset[asset.assetId].orEmpty().map { (it.seasonNumber to it.episodeNumber) to asset }
+                }.groupBy({ it.first }, { it.second })
+                .mapValues { (_, known) -> EpisodeVersions(known, known.filter { it.assetId in playable }) }
         val history = projectMetadataHistory(state)
         val historyHint = intent.getIntExtra("historyId", 0)
         val latest =
@@ -268,21 +287,15 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
             selectedSeason = initialDetailSeason(playableSeasons, null, null)
         }
         val season = selectedSeason
+        val seasonEpisodes = versionsByEpisode.filterKeys { it.first == season }
         val grouped = linkedMapOf<String, List<MediaAsset>>()
         if (kind == "movie") {
             if (assets.isNotEmpty()) grouped["movie"] = assets
         } else {
-            links.filter { it.seasonNumber == season }.map { it.episodeNumber }.distinct().sorted().forEach { number ->
-                grouped["episode:$season:$number"] =
-                    assets.filter { asset ->
-                        links.any {
-                            it.assetId == asset.assetId &&
-                                it.seasonNumber == season &&
-                                it.episodeNumber == number
-                        }
-                    }
+            seasonEpisodes.entries.sortedBy { it.key.second }.forEach { (episode, versions) ->
+                grouped["episode:$season:${episode.second}"] = versions.known
             }
-            assets.filter { asset -> links.none { it.assetId == asset.assetId } }.forEach { grouped["asset:${it.assetId}"] = listOf(it) }
+            assets.filter { it.assetId !in linksByAsset }.forEach { grouped["asset:${it.assetId}"] = listOf(it) }
         }
         val firstLink =
             links
@@ -298,30 +311,13 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                         }
                     }.thenBy { it.episodeNumber }
                 ).firstOrNull()
-        val firstCopies =
-            if (kind == "movie" || firstLink == null) {
-                playableAssets.take(1)
-            } else {
-                playableAssets.filter { asset ->
-                    links.any {
-                        it.assetId == asset.assetId &&
-                            it.seasonNumber == firstLink.seasonNumber &&
-                            it.episodeNumber == firstLink.episodeNumber
-                    }
-                }
-            }
+        val firstEpisode = firstLink?.takeIf { kind == "tv" }?.let { it.seasonNumber to it.episodeNumber }
+        val firstCopies = firstEpisode?.let { versionsByEpisode.getValue(it).playable } ?: playableAssets.take(1)
         val resumeLink = latest?.episodes?.firstOrNull()
-        val alternatives =
-            if (latest?.asset?.available == false && resumeLink != null) {
-                val copyIds =
-                    links
-                        .filter {
-                            it.seasonNumber == resumeLink.seasonNumber && it.episodeNumber == resumeLink.episodeNumber
-                        }.mapTo(hashSetOf()) { it.assetId }
-                assets.filter { it.assetId in copyIds }
-            } else {
-                emptyList()
-            }
+        val hasAlternate =
+            latest?.asset?.available == false &&
+                resumeLink != null &&
+                versionsByEpisode[resumeLink.seasonNumber to resumeLink.episodeNumber]?.playable?.isNotEmpty() == true
         rowsJob =
             lifecycleScope.launch {
                 val (work, episodeData, libraries) =
@@ -336,11 +332,12 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                         Triple(knownWork ?: viewModel.repository.dao.work(kind, tmdbId), episodes, sources)
                     }
                 groups = grouped
+                episodeVersions = versionsByEpisode
                 allAssets = assets
                 projected = history
                 recent = latest
+                startEpisode = firstEpisode?.takeIf { it.second > 0 }
                 startCopies = firstCopies
-                resumeCopies = alternatives
                 playableIds = playable
                 sources = libraries.mapValues { (id, library) -> library?.displayName.orEmpty().ifBlank { "来源 $id" } }
                 overviewTitle = work?.title ?: "作品简介"
@@ -359,7 +356,6 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                 dataBinding.correct.applyDpadFocusable(assets.isNotEmpty())
                 dataBinding.correct.isVisible = assets.isNotEmpty()
                 dataBinding.correct.isEnabled = assets.isNotEmpty()
-                val hasAlternate = alternatives.any { it.assetId in playable }
                 val canResume = latest?.asset?.available?.let { it || hasAlternate } ?: firstCopies.isNotEmpty()
                 dataBinding.resume.isEnabled = canResume
                 dataBinding.resume.applyDpadFocusable(canResume)
@@ -438,16 +434,15 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                     }
                 }
                 dataBinding.episodesTitle.text = if (kind == "movie") "影片文件" else "剧集"
-                val episodeGroups = grouped.filterKeys { it.startsWith("episode:") }.values
                 dataBinding.episodeCount.text =
                     if (kind == "movie") {
                         "${assets.size} 个版本"
                     } else {
-                        val missing = episodeGroups.count { copies -> copies.none { it.available } }
-                        "${episodeGroups.count { copies -> copies.any { it.assetId in playable } }} 集可播" +
+                        val missing = seasonEpisodes.values.count { it.missing }
+                        "${seasonEpisodes.values.count { it.playable.isNotEmpty() }} 集可播" +
                             if (missing > 0) " · $missing 集缺失" else ""
                     }
-                mergedEpisodeHint = links.groupBy { it.assetId }.any { it.value.size > 1 }
+                mergedEpisodeHint = linksByAsset.any { it.value.size > 1 }
                 renderFeedback()
                 val primary =
                     if (canResume) {
@@ -468,16 +463,18 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                     grouped.map { (key, copies) ->
                         val number = key.takeIf { it.startsWith("episode:") }?.substringAfterLast(':')?.toIntOrNull()
                         val episode = episodeData.find { it.episodeNumber == number }
-                        val entry = history.firstOrNull { item -> copies.any { it.assetId == item.asset?.assetId } }
-                        val merged = copies.any { copy -> links.count { it.assetId == copy.assetId } > 1 }
+                        val versions = if (season != null && number != null) seasonEpisodes[season to number] else null
+                        val displayCopies = versions?.playable?.ifEmpty { copies } ?: copies
+                        val entry = history.firstOrNull { item -> displayCopies.any { it.assetId == item.asset?.assetId } }
+                        val merged = displayCopies.any { linksByAsset[it.assetId].orEmpty().size > 1 }
                         val label =
                             when {
                                 key == "movie" -> work?.title ?: "播放电影"
                                 number != null -> "%02d · %s".format(number, episode?.title?.ifBlank { "第 $number 集" } ?: "第 $number 集")
                                 else -> "季集待确认 · ${copies.first().fileName}"
                             }
-                        val missing = copies.none { it.available }
-                        val availableVersions = copies.count { it.assetId in playable }
+                        val missing = versions?.missing ?: copies.none { it.available }
+                        val versionCount = versions?.playable?.size ?: copies.size
                         val description =
                             listOfNotNull(
                                 if (missing) {
@@ -490,19 +487,9 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                                     null
                                 },
                                 entry?.let { historyProgress(it.history, if (merged || kind == "movie") "文件" else "本集") },
-                                if (copies.size > 1 && (kind != "tv" || !missing)) {
-                                    if (availableVersions == copies.size ||
-                                        kind != "tv"
-                                    ) {
-                                        "${copies.size} 个版本"
-                                    } else {
-                                        "$availableVersions 个可用版本"
-                                    }
-                                } else {
-                                    null
-                                },
+                                "$versionCount 个版本".takeIf { versionCount > 1 },
                                 if (merged) "合并集" else null
-                            ).joinToString(" · ").ifBlank { sources[copies.first().libraryId].orEmpty() }
+                            ).joinToString(" · ").ifBlank { sources[displayCopies.first().libraryId].orEmpty() }
                         MetadataEpisodeCard(
                             MetadataCard(
                                 key,
@@ -629,6 +616,7 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                         if (canScan) scanButton.requestFocus() else primary.requestFocus()
                     }
                 }
+                updateEpisodePicker()
             }
     }
 
@@ -700,42 +688,101 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
         }
     }
 
+    private fun chooseEpisode(episode: Pair<Int, Int>) {
+        val copies = episodeVersions[episode]?.playable.orEmpty()
+        when (copies.size) {
+            0 -> showEpisodeUnavailable(episode)
+            1 -> open(copies.single(), false, episode.first, episode.second)
+            else -> showEpisodePicker(episode)
+        }
+    }
+
+    private fun showEpisodePicker(episode: Pair<Int, Int>) {
+        val copies = episodeVersions[episode]?.playable.orEmpty()
+        if (copies.isEmpty()) {
+            showEpisodeUnavailable(episode)
+            return
+        }
+        val dialog =
+            BottomActionDialog(this, fileActions(copies, false), "选择实际文件版本") { selected ->
+                val asset = episodeVersions[episode]?.playable?.firstOrNull { it.assetId == selected.actionId }
+                if (asset == null) {
+                    false
+                } else {
+                    open(asset, false, episode.first, episode.second)
+                    true
+                }
+            }
+        episodePicker = EpisodePicker(episode, dialog)
+        dialog.setOnDismissListener {
+            if (episodePicker?.dialog === dialog) episodePicker = null
+        }
+        dialog.show()
+    }
+
+    private fun updateEpisodePicker() {
+        val (episode, dialog) = episodePicker ?: return
+        val copies = episodeVersions[episode]?.playable.orEmpty()
+        if (copies.isEmpty()) {
+            episodePicker = null
+            dialog.dismiss()
+            showEpisodeUnavailable(episode)
+        } else {
+            dialog.updateActions(fileActions(copies, false))
+        }
+    }
+
+    private fun showEpisodeUnavailable(episode: Pair<Int, Int>) {
+        val message =
+            if (episodeVersions[episode]?.missing == true) {
+                "第 ${episode.second} 集文件缺失"
+            } else {
+                "本集文件暂不可用，请检查来源或重新识别。"
+            }
+        showPlaybackFailure(message)
+        if (dataBinding.scanEpisodes.isVisible) dataBinding.scanEpisodes.requestFocus()
+    }
+
     private fun chooseFiles(
         copies: List<MediaAsset>,
-        correct: Boolean,
-        season: Int? = null,
-        episode: Int? = null
+        correct: Boolean
     ) {
         if (copies.isEmpty()) return
         if (kind == "tv" && !correct && copies.none { it.available }) {
-            showPlaybackFailure(episode?.let { "第 $it 集文件缺失" } ?: "文件缺失")
+            showPlaybackFailure("文件缺失")
             if (dataBinding.scanEpisodes.isVisible) dataBinding.scanEpisodes.requestFocus()
             return
         }
         if (copies.size == 1) {
-            open(copies.single(), correct, season, episode)
+            open(copies.single(), correct)
             return
         }
         BottomActionDialog(
             this,
-            copies.map { asset ->
-                val history = projected.find { it.asset?.assetId == asset.assetId }?.history
-                val source = sources[asset.libraryId] ?: "来源 ${asset.libraryId}"
-                val status = if (kind == "tv") "文件缺失" else "暂不可用"
-                SheetActionBean(
-                    asset.assetId,
-                    if (asset.available) source else "$source（$status）",
-                    R.drawable.ic_local_file,
-                    "${asset.fileName}\n${history?.let { historyProgress(it) } ?: "尚未观看"}",
-                    enabled = correct || asset.assetId in playableIds
-                )
-            },
+            fileActions(copies, correct),
             if (correct) "选择要管理的文件" else "选择实际文件版本"
         ) { selected ->
-            copies.find { it.assetId == selected.actionId }?.let { open(it, correct, season, episode) }
+            copies.find { it.assetId == selected.actionId }?.let { open(it, correct) }
             true
         }.show()
     }
+
+    private fun fileActions(
+        copies: List<MediaAsset>,
+        correct: Boolean
+    ): List<SheetActionBean> =
+        copies.map { asset ->
+            val history = projected.find { it.asset?.assetId == asset.assetId }?.history
+            val source = sources[asset.libraryId] ?: "来源 ${asset.libraryId}"
+            val status = if (kind == "tv") "文件缺失" else "暂不可用"
+            SheetActionBean(
+                asset.assetId,
+                if (asset.available) source else "$source（$status）",
+                R.drawable.ic_local_file,
+                "${asset.fileName}\n${history?.let { historyProgress(it) } ?: "尚未观看"}",
+                enabled = correct || asset.assetId in playableIds
+            )
+        }
 
     private fun open(
         asset: MediaAsset,
@@ -758,6 +805,18 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
             viewModel.play(asset, season, episode)
         }
     }
+
+    private data class EpisodeVersions(
+        val known: List<MediaAsset>,
+        val playable: List<MediaAsset>
+    ) {
+        val missing get() = known.none { it.available }
+    }
+
+    private data class EpisodePicker(
+        val episode: Pair<Int, Int>,
+        val dialog: BottomActionDialog
+    )
 
     private companion object {
         const val PLAYBACK_REQUEST = 17291

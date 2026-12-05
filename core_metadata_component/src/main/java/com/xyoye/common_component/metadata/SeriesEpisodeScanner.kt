@@ -44,7 +44,7 @@ data class SeriesScanState(
                 "新增 ${newEpisodes.size} 集".takeIf { newEpisodes.isNotEmpty() },
                 "新增 $newVersions 个版本".takeIf { newVersions > 0 },
                 "$restored 个版本恢复".takeIf { restored > 0 },
-                "$missing 个版本缺失".takeIf { missing > 0 },
+                "本次确认 $missing 个文件缺失".takeIf { missing > 0 },
                 "更新 $renamed 个文件名".takeIf { renamed > 0 },
                 "$pending 个文件待识别".takeIf { pending > 0 },
                 uncheckedSources.values.singleOrNull()?.let { "$it 未能核对" }

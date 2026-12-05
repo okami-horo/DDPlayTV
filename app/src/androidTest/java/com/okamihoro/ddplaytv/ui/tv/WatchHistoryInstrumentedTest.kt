@@ -45,6 +45,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.util.Date
+import java.util.concurrent.atomic.AtomicLong
 
 @RunWith(AndroidJUnit4::class)
 class WatchHistoryInstrumentedTest {
@@ -55,7 +56,7 @@ class WatchHistoryInstrumentedTest {
     private val directory get() = requireNotNull(context.getExternalFilesDir("watch-history"))
     private val library = MediaLibraryEntity(991071, "115", "watch-history-fixture", MediaType.LOCAL_STORAGE)
     private val alternate = MediaLibraryEntity(991072, "NAS", "watch-history-nas", MediaType.LOCAL_STORAGE)
-    private val workId = 991071L
+    private val workId = nextWorkId.getAndAdd(3)
     private val assets = mutableMapOf<Pair<Int, Int>, MediaAsset>()
     private val title = "乱世千金倪亚·利斯顿转生成为娇弱千金的弑神武人华丽无双录"
     private val now get() = System.currentTimeMillis()
@@ -78,8 +79,8 @@ class WatchHistoryInstrumentedTest {
                 db.getPlayHistoryDao().deleteByStorageId(it.id)
                 MediaLibraryRepository.delete(it.url, it.mediaType)
             }
-            db.openHelper.writableDatabase.execSQL("DELETE FROM metadata_work WHERE tmdbId BETWEEN 991071 AND 991073")
-            db.openHelper.writableDatabase.execSQL("DELETE FROM metadata_episode WHERE seriesId = 991071")
+            db.openHelper.writableDatabase.execSQL("DELETE FROM metadata_work WHERE tmdbId BETWEEN ? AND ?", arrayOf(workId, workId + 2))
+            db.openHelper.writableDatabase.execSQL("DELETE FROM metadata_episode WHERE seriesId = ?", arrayOf(workId))
             directory.listFiles()?.filter { it.extension == "mp4" }?.forEach {
                 db.getVideoDao().deleteByPath(it.path)
                 it.delete()
@@ -214,20 +215,23 @@ class WatchHistoryInstrumentedTest {
         }
     }
 
-    @Test fun unavailableVersionRetainsProgressButFocusStartsOnPlayableCopy() {
-        runBlocking {
-            addEpisode(1, 3, alternate.id)
-            dao.putAsset(assets.getValue(1 to 3).copy(available = false))
-        }
+    @Test fun unavailableVersionKeepsResumeProgressAndStaysOutOfThePicker() {
+        val missing = assets.getValue(1 to 3)
+        val remaining =
+            runBlocking {
+                dao.putAsset(missing.copy(available = false))
+                addEpisode(1, 3, alternate.id)
+            }
         detail { _, page ->
             assertEquals(R.id.resume, page.currentFocus?.id)
             assertEquals("选择可用版本", page.findViewById<TextView>(R.id.resume).text.toString())
+            assertTrue(page.findViewById<TextView>(R.id.resume_note).text.contains("42%"))
             send(KeyEvent.KEYCODE_DPAD_CENTER)
             await("Versions open") { !page.hasWindowFocus() }
             val root = instrumentation.uiAutomation.rootInActiveWindow
-            assertTrue(root.findAccessibilityNodeInfosByText("42%").isNotEmpty())
+            assertTrue("Missing file must be absent from the picker", root.findAccessibilityNodeInfosByText(missing.fileName).isEmpty())
             val focus = requireNotNull(root.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT))
-            assertTrue("Only the available NAS copy can receive initial focus", focus.findAccessibilityNodeInfosByText("NAS").isNotEmpty())
+            assertTrue(focus.findAccessibilityNodeInfosByText(remaining.fileName).isNotEmpty())
             screenshot("unavailable-version")
             send(KeyEvent.KEYCODE_BACK)
             await("Version cancel restores its caller") { page.hasWindowFocus() && page.currentFocus?.id == R.id.resume }
@@ -404,7 +408,7 @@ class WatchHistoryInstrumentedTest {
             assertTrue(runBlocking { dao.asset(original.assetId)!!.available })
             send(KeyEvent.KEYCODE_DPAD_CENTER)
             await("Directory check updates detail") {
-                hint.text.contains("2 个版本缺失") &&
+                hint.text.contains("本次确认 2 个文件缺失") &&
                     hint.text.contains("1 个版本恢复") &&
                     count.text.toString() == "11 集可播 · 1 集缺失"
             }
@@ -441,6 +445,100 @@ class WatchHistoryInstrumentedTest {
         }
     }
 
+    @Test fun episodeScanPlaysOnlyRemainingVersionWithoutAPicker() =
+        withQueueSettings(PlayerType.TYPE_EXO_PLAYER, false) {
+            val original = assets.getValue(1 to 3)
+            val (extra, remaining) =
+                runBlocking {
+                    addEpisode(1, 3, suffix = "-extra") to addEpisode(1, 3, alternate.id).also { addHistory(it, 3600, now - 20000) }
+                }
+            detail { _, page ->
+                send(KeyEvent.KEYCODE_DPAD_DOWN)
+                await("Last watched episode is focused") { list(page).hasFocus() && selectedKey(page) == "episode:1:3" }
+                val adapter = list(page).adapter as MetadataEpisodeAdapter
+                assertTrue(
+                    adapter.currentList
+                        .first { it.card.key == "episode:1:3" }
+                        .card.subtitle
+                        .contains("3 个版本")
+                )
+                send(KeyEvent.KEYCODE_DPAD_UP)
+                assertEquals(R.id.scan_episodes, page.currentFocus?.id)
+                assertTrue(File(original.storagePath).delete())
+                assertTrue(File(extra.storagePath).delete())
+                send(KeyEvent.KEYCODE_DPAD_CENTER)
+                await("Directory scan confirms both deletions") {
+                    MetadataCoordinator.seriesScans.value[workId]?.let { !it.running && it.missing == 2 } == true &&
+                        page.findViewById<TextView>(R.id.resume).text.toString() == "选择可用版本"
+                }
+                assertEquals("12 集可播", page.findViewById<TextView>(R.id.episode_count).text.toString())
+                send(KeyEvent.KEYCODE_DPAD_DOWN)
+                await("Selected episode stays available without a version count") {
+                    list(page).hasFocus() &&
+                        selectedKey(page) == "episode:1:3" &&
+                        !adapter.currentList
+                            .first { it.card.key == "episode:1:3" }
+                            .card.subtitle
+                            .contains("版本")
+                }
+                send(KeyEvent.KEYCODE_DPAD_CENTER)
+                checkPlaying(remaining, 3600)
+                backTo(page)
+                await("Back returns to the same episode") { list(page).hasFocus() && selectedKey(page) == "episode:1:3" }
+            }
+        }
+
+    @Test fun openEpisodePickerFollowsConfirmedMissingFiles() {
+        val versions =
+            runBlocking {
+                listOf(assets.getValue(1 to 3), addEpisode(1, 3, suffix = "-extra"), addEpisode(1, 3, alternate.id))
+            }
+
+        fun rowVisible(asset: MediaAsset) =
+            instrumentation.uiAutomation.rootInActiveWindow
+                ?.findAccessibilityNodeInfosByText(asset.fileName)
+                ?.isNotEmpty() == true
+
+        fun rowFocused(asset: MediaAsset) =
+            instrumentation.uiAutomation.rootInActiveWindow
+                ?.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT)
+                ?.findAccessibilityNodeInfosByText(asset.fileName)
+                ?.isNotEmpty() == true
+
+        detail { _, page ->
+            send(KeyEvent.KEYCODE_DPAD_DOWN)
+            await("Last watched episode is focused") { list(page).hasFocus() && selectedKey(page) == "episode:1:3" }
+            val adapter = list(page).adapter as MetadataEpisodeAdapter
+            send(KeyEvent.KEYCODE_DPAD_CENTER)
+            await("Three versions displayed") { !page.hasWindowFocus() && versions.all(::rowVisible) }
+            send(KeyEvent.KEYCODE_DPAD_DOWN)
+            val focused = versions.single(::rowFocused)
+            val other = versions.first { it != focused }
+            val remaining = versions.single { it != focused && it != other }
+
+            runBlocking { dao.putAsset(other.copy(available = false, revision = other.revision + 1)) }
+            await("Removing another version keeps focus on the same file") {
+                !rowVisible(other) &&
+                    rowVisible(remaining) &&
+                    rowFocused(focused) &&
+                    adapter.currentList
+                        .first { it.card.key == "episode:1:3" }
+                        .card.subtitle
+                        .contains("2 个版本")
+            }
+            runBlocking { dao.putAsset(focused.copy(available = false, revision = focused.revision + 1)) }
+            await("Removing the focused version moves focus to the surviving file") {
+                !page.hasWindowFocus() && !rowVisible(focused) && rowFocused(remaining)
+            }
+            runBlocking { dao.putAsset(remaining.copy(available = false, revision = remaining.revision + 1)) }
+            await("Losing every version closes the picker and focuses scan") {
+                page.hasWindowFocus() &&
+                    page.currentFocus?.id == R.id.scan_episodes &&
+                    page.findViewById<TextView>(R.id.hint).text.contains("第 3 集文件缺失")
+            }
+        }
+    }
+
     @Test fun media3CanResumeTheAvailableVersionAtItsOwnPosition() = alternateResume(PlayerType.TYPE_EXO_PLAYER)
 
     @Test fun mpvCanResumeTheAvailableVersionAtItsOwnPosition() = alternateResume(PlayerType.TYPE_MPV_PLAYER)
@@ -454,11 +552,12 @@ class WatchHistoryInstrumentedTest {
                 }
             detail { _, page ->
                 assertEquals("选择可用版本", page.findViewById<TextView>(R.id.resume).text.toString())
+                assertTrue(page.findViewById<TextView>(R.id.resume_note).text.contains("42%"))
                 send(KeyEvent.KEYCODE_DPAD_CENTER)
                 await("Version dialog opens before playback") { !page.hasWindowFocus() }
                 val root = instrumentation.uiAutomation.rootInActiveWindow
                 assertTrue(root.findAccessibilityNodeInfosByText("18%").isNotEmpty())
-                assertTrue(root.findAccessibilityNodeInfosByText("42%").isNotEmpty())
+                assertTrue(root.findAccessibilityNodeInfosByText("42%").isEmpty())
                 send(KeyEvent.KEYCODE_DPAD_CENTER)
                 checkPlaying(version, 3600)
                 backTo(page)
@@ -976,9 +1075,10 @@ class WatchHistoryInstrumentedTest {
     private suspend fun addEpisode(
         season: Int,
         number: Int,
-        source: Int = library.id
+        source: Int = library.id,
+        suffix: String = ""
     ): MediaAsset {
-        val video = File(directory, "$source-S${season}E$number.mp4")
+        val video = File(directory, "$source-S${season}E$number$suffix.mp4")
         File("/sdcard/Download/ddplaytv-tmdb-fixture.mp4").copyTo(video, overwrite = true)
         db.getVideoDao().insert(
             VideoEntity(fileId = 0, filePath = video.path, folderPath = directory.path, fileLength = video.length(), videoDuration = 20000)
@@ -1163,5 +1263,10 @@ class WatchHistoryInstrumentedTest {
             )
         }
         fail(label)
+    }
+
+    private companion object {
+        // Scan summaries live for the process, so each test uses a different series.
+        val nextWorkId = AtomicLong(991071L)
     }
 }
