@@ -60,4 +60,6 @@
     <string name="action_select_subtitle_file">选取本地字幕</string>
     <string name="action_subtitle_key_setting">字幕API密钥</string>
 
+    <string name="metadata_scan_episodes">扫描剧集</string>
+    <string name="metadata_scanning_episodes">扫描中…</string>
 </resources>

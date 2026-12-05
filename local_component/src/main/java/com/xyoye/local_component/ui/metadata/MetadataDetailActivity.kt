@@ -1,9 +1,11 @@
 package com.xyoye.local_component.ui.metadata
 
+import android.graphics.drawable.Animatable
 import android.os.Bundle
 import android.os.Parcelable
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.children
@@ -19,9 +21,12 @@ import com.xyoye.common_component.config.RouteTable
 import com.xyoye.common_component.extension.collectAtStarted
 import com.xyoye.common_component.extension.horizontal
 import com.xyoye.common_component.focus.applyDpadFocusable
+import com.xyoye.common_component.metadata.MetadataCoordinator
+import com.xyoye.common_component.metadata.SeriesScanState
 import com.xyoye.common_component.playback.handoff.PlaybackNavigation
 import com.xyoye.common_component.playback.handoff.PlaybackSubmissionResult
 import com.xyoye.common_component.playback.userMessage
+import com.xyoye.common_component.storage.catalog.CatalogSourceReader
 import com.xyoye.common_component.weight.BottomActionDialog
 import com.xyoye.common_component.weight.ToastCenter
 import com.xyoye.data_component.bean.SheetActionBean
@@ -46,6 +51,8 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
     private var projected = emptyList<MetadataHistory>()
     private var recent: MetadataHistory? = null
     private var startCopies = emptyList<MediaAsset>()
+    private var resumeCopies = emptyList<MediaAsset>()
+    private var playableIds = emptySet<Long>()
     private var sources = emptyMap<Int, String>()
     private var rowsJob: Job? = null
     private var initialized = false
@@ -54,6 +61,9 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
     private var savedListState: Parcelable? = null
     private var renderedSeason: Int? = null
     private var playbackFailure: String? = null
+    private var scanState: SeriesScanState? = null
+    private var scanIconRunning = false
+    private var mergedEpisodeHint = false
     private var overviewTitle = "作品简介"
     private var overviewText = ""
     private var artworkKey: Pair<String?, String?>? = null
@@ -114,7 +124,24 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
         }
         dataBinding.resume.setOnClickListener {
             playbackFailure = null
-            recent?.let { viewModel.play(it.history) } ?: chooseFiles(startCopies, false)
+            val latest = recent
+            if (latest?.asset?.available == false) {
+                val episode = latest.episodes.firstOrNull()
+                chooseFiles(resumeCopies, false, episode?.seasonNumber, episode?.episodeNumber)
+            } else {
+                latest?.let { viewModel.play(it.history) } ?: chooseFiles(startCopies, false)
+            }
+        }
+        if (kind == "tv") {
+            dataBinding.scanEpisodes.setOnClickListener {
+                if (scanState?.running == true) return@setOnClickListener
+                playbackFailure = null
+                MetadataCoordinator.startSeriesScan(tmdbId, recent?.asset?.libraryId ?: startCopies.firstOrNull()?.libraryId)
+            }
+            MetadataCoordinator.seriesScans.collectAtStarted(this) { scans ->
+                scanState = scans[tmdbId]
+                if (!dataBinding.loadingShelf.isVisible) renderFeedback()
+            }
         }
         dataBinding.correct.setOnClickListener { chooseFiles(allAssets, true) }
         dataBinding.browse.setOnClickListener { ARouter.getInstance().build(RouteTable.Local.MetadataLibrary).navigation() }
@@ -138,9 +165,7 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                         .withString(PlaybackNavigation.REQUEST_ID, result.requestId)
                         .navigation(this@MetadataDetailActivity, PLAYBACK_REQUEST)
                 is PlaybackSubmissionResult.Rejected -> {
-                    playbackFailure = result.failure.userMessage()
-                    dataBinding.hint.text = result.failure.userMessage()
-                    dataBinding.hint.isVisible = true
+                    showPlaybackFailure(result.failure.userMessage())
                     ToastCenter.showError(result.failure.userMessage())
                 }
             }
@@ -155,29 +180,75 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
     ) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == PLAYBACK_REQUEST) {
-            data?.getStringExtra(PlaybackNavigation.FAILURE_MESSAGE)?.let {
-                playbackFailure = it
-                dataBinding.hint.text = it
-                dataBinding.hint.isVisible = true
+            data?.getStringExtra(PlaybackNavigation.FAILURE_MESSAGE)?.let(::showPlaybackFailure)
+        }
+    }
+
+    private fun showPlaybackFailure(message: String) {
+        playbackFailure = if (dataBinding.scanEpisodes.isVisible) "$message · 可扫描剧集核对" else message
+        renderFeedback()
+    }
+
+    private fun renderFeedback() {
+        val scan = scanState
+        val running = scan?.running == true
+        val button = dataBinding.scanEpisodes
+        if (scanIconRunning != running) {
+            scanIconRunning = running
+            (button.compoundDrawablesRelative.first() as? Animatable)?.stop()
+            button.setText(if (running) R.string.metadata_scanning_episodes else R.string.metadata_scan_episodes)
+            button.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                if (running) R.drawable.series_ic_scan_running else R.drawable.series_ic_scan,
+                0,
+                0,
+                0
+            )
+        }
+        if (running && button.isShown) (button.compoundDrawablesRelative.first() as? Animatable)?.start()
+        val text =
+            listOfNotNull(playbackFailure, scan?.summary).joinToString(" · ").ifEmpty {
+                if (mergedEpisodeHint) "合并集共享同一文件进度" else ""
+            }
+        dataBinding.hint.text = text
+        dataBinding.hint.isVisible = text.isNotEmpty()
+        dataBinding.hint.setTextColor(if (playbackFailure != null || scan?.warning == true) 0xFFE2BC94.toInt() else 0xFFB4BFD0.toInt())
+        if (kind == "tv") {
+            val heading = dataBinding.episodeHeading
+            val params = heading.layoutParams as ViewGroup.MarginLayoutParams
+            val margin = if (text.isNotEmpty()) 2.667f else 9.333f
+            val pixels = (margin * resources.displayMetrics.density + 0.5f).toInt()
+            if (params.bottomMargin != pixels) {
+                params.bottomMargin = pixels
+                heading.layoutParams = params
             }
         }
+    }
+
+    override fun onStop() {
+        (dataBinding.scanEpisodes.compoundDrawablesRelative.first() as? Animatable)?.stop()
+        super.onStop()
     }
 
     private fun render() {
         rowsJob?.cancel()
         val state = current
         val knownWork = state.works.find { it.mediaKind == kind && it.tmdbId == tmdbId }
-        val bound = state.bindings.filter { it.mediaKind == kind && it.tmdbId == tmdbId }
-        val assets = state.assets.filter { asset -> bound.any { it.assetId == asset.assetId } }
+        val bound = state.bindings.filter { it.mediaKind == kind && it.tmdbId == tmdbId }.associateBy { it.assetId }
+        val assets = state.assets.filter { it.assetId in bound }
+        val assetIds = assets.mapTo(hashSetOf()) { it.assetId }
+        val mapped = state.episodes.mapTo(hashSetOf()) { it.assetId }
         val playableAssets =
             assets.filter { asset ->
+                val binding = bound.getValue(asset.assetId)
                 asset.available &&
-                    bound.none { it.assetId == asset.assetId && it.failure == "FILE_CHANGED" }
+                    binding.failure != "FILE_CHANGED" &&
+                    (kind != "tv" || asset.assetId !in mapped || binding.state == "MATCHED")
             }
+        val playable = playableAssets.mapTo(hashSetOf()) { it.assetId }
         val links =
             state.episodes.filter { link ->
-                assets.any { it.assetId == link.assetId } &&
-                    bound.none { it.assetId == link.assetId && it.failure == "FILE_CHANGED" }
+                link.assetId in assetIds &&
+                    bound[link.assetId]?.let { it.state == "MATCHED" && it.failure != "FILE_CHANGED" } == true
             }
         val history = projectMetadataHistory(state)
         val historyHint = intent.getIntExtra("historyId", 0)
@@ -185,11 +256,11 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
             history
                 .filter { it.kind == kind && it.tmdbId == tmdbId }
                 .maxWithOrNull(compareBy<MetadataHistory> { it.history.playTime }.thenBy { it.history.id == historyHint })
-        val seasonNumbers = links.map { it.seasonNumber }.distinct().sorted()
+        val seasonNumbers = links.map { it.seasonNumber }.distinct().sortedBy { if (it == 0) Int.MAX_VALUE else it }
         val playableSeasons =
             links
                 .filter { link ->
-                    assets.any { it.assetId == link.assetId && it.available }
+                    link.assetId in playable
                 }.map { it.seasonNumber }
                 .distinct()
         selectedSeason = initialDetailSeason(seasonNumbers, selectedSeason, latest)
@@ -215,7 +286,7 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
         }
         val firstLink =
             links
-                .filter { link -> playableAssets.any { it.assetId == link.assetId } }
+                .filter { it.assetId in playable }
                 .sortedWith(
                     compareBy<com.xyoye.data_component.entity.MediaBindingEpisode> {
                         if (it.seasonNumber ==
@@ -231,37 +302,47 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
             if (kind == "movie" || firstLink == null) {
                 playableAssets.take(1)
             } else {
-                assets.filter { asset ->
-                    asset.available &&
-                        links.any {
-                            it.assetId == asset.assetId &&
-                                it.seasonNumber == firstLink.seasonNumber &&
-                                it.episodeNumber == firstLink.episodeNumber
-                        }
+                playableAssets.filter { asset ->
+                    links.any {
+                        it.assetId == asset.assetId &&
+                            it.seasonNumber == firstLink.seasonNumber &&
+                            it.episodeNumber == firstLink.episodeNumber
+                    }
                 }
+            }
+        val resumeLink = latest?.episodes?.firstOrNull()
+        val alternatives =
+            if (latest?.asset?.available == false && resumeLink != null) {
+                val copyIds =
+                    links
+                        .filter {
+                            it.seasonNumber == resumeLink.seasonNumber && it.episodeNumber == resumeLink.episodeNumber
+                        }.mapTo(hashSetOf()) { it.assetId }
+                assets.filter { it.assetId in copyIds }
+            } else {
+                emptyList()
             }
         rowsJob =
             lifecycleScope.launch {
-                val (work, episodeData, sourceNames) =
+                val (work, episodeData, libraries) =
                     withContext(Dispatchers.IO) {
                         val episodes = season?.let { viewModel.repository.dao.episodes(tmdbId, it) }.orEmpty()
-                        val names =
+                        val sources =
                             assets.map { it.libraryId }.distinct().associateWith {
                                 viewModel.repository.database
                                     .getMediaLibraryDao()
                                     .getById(it)
-                                    ?.displayName
-                                    .orEmpty()
-                                    .ifBlank { "来源 $it" }
                             }
-                        Triple(knownWork ?: viewModel.repository.dao.work(kind, tmdbId), episodes, names)
+                        Triple(knownWork ?: viewModel.repository.dao.work(kind, tmdbId), episodes, sources)
                     }
                 groups = grouped
                 allAssets = assets
                 projected = history
                 recent = latest
                 startCopies = firstCopies
-                sources = sourceNames
+                resumeCopies = alternatives
+                playableIds = playable
+                sources = libraries.mapValues { (id, library) -> library?.displayName.orEmpty().ifBlank { "来源 $id" } }
                 overviewTitle = work?.title ?: "作品简介"
                 overviewText = work?.overview.orEmpty()
                 dataBinding.title.text = work?.title ?: "作品资料暂不可用"
@@ -278,7 +359,8 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                 dataBinding.correct.applyDpadFocusable(assets.isNotEmpty())
                 dataBinding.correct.isVisible = assets.isNotEmpty()
                 dataBinding.correct.isEnabled = assets.isNotEmpty()
-                val canResume = latest?.asset?.available ?: firstCopies.isNotEmpty()
+                val hasAlternate = alternatives.any { it.assetId in playable }
+                val canResume = latest?.asset?.available?.let { it || hasAlternate } ?: firstCopies.isNotEmpty()
                 dataBinding.resume.isEnabled = canResume
                 dataBinding.resume.applyDpadFocusable(canResume)
                 dataBinding.resume.alpha = if (canResume) 1f else 0.45f
@@ -287,12 +369,17 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                 dataBinding.resumeProgress.progress = progress ?: 0
                 dataBinding.resume.text =
                     when {
+                        hasAlternate -> "选择可用版本"
                         latest != null && kind == "tv" && latest.episodes.size == 1 -> "继续播放 · 第 ${latest.episodes.first().episodeNumber} 集"
                         latest != null -> "继续播放"
                         else -> "开始观看"
                     }
                 dataBinding.resumeNote.text =
                     when {
+                        latest?.asset?.available == false && resumeLink != null -> {
+                            val reason = if (hasAlternate) "上次版本缺失" else "上次观看的第 ${resumeLink.episodeNumber} 集文件缺失"
+                            "$reason · ${historyProgress(latest.history, "本文件")}"
+                        }
                         latest?.asset?.available == false -> "上次文件暂不可用，请检查来源；可以选择其他版本。"
                         latest != null -> "${latest.subtitle} · ${sources[latest.asset?.libraryId].orEmpty()}"
                         firstLink != null -> "${seasonLabel(
@@ -314,7 +401,7 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                         .toList() != seasonNumbers
                 ) {
                     dataBinding.seasons.removeAllViews()
-                    seasonNumbers.forEach { number ->
+                    seasonNumbers.forEachIndexed { index, number ->
                         val button = layoutInflater.inflate(R.layout.item_metadata_season, dataBinding.seasons, false) as Button
                         button.id = View.generateViewId()
                         button.tag = number
@@ -324,26 +411,59 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                             render()
                         }
                         dataBinding.seasons.addView(button)
+                        if (index == seasonNumbers.lastIndex) {
+                            val params = button.layoutParams as ViewGroup.MarginLayoutParams
+                            params.marginEnd = 0
+                            button.layoutParams = params
+                        }
                     }
                 }
                 dataBinding.seasons.children.forEach { it.isSelected = it.tag == season }
+                val scanButton = dataBinding.scanEpisodes
+                val canScan =
+                    kind == "tv" &&
+                        assets.any { asset ->
+                            libraries[asset.libraryId]?.let { CatalogSourceReader.canScanDirectory(it, asset.parentPath) } == true
+                        }
+                scanButton.isVisible = canScan
+                scanButton.applyDpadFocusable(canScan)
+                if (seasonNumbers.size > 1) {
+                    val measure = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+                    dataBinding.seasons.measure(measure, measure)
+                    val width = dataBinding.seasons.measuredWidth.coerceAtMost((280 * resources.displayMetrics.density).toInt())
+                    val params = dataBinding.seasonScroll.layoutParams
+                    if (params.width != width) {
+                        params.width = width
+                        dataBinding.seasonScroll.layoutParams = params
+                    }
+                }
                 dataBinding.episodesTitle.text = if (kind == "movie") "影片文件" else "剧集"
+                val episodeGroups = grouped.filterKeys { it.startsWith("episode:") }.values
                 dataBinding.episodeCount.text =
-                    if (kind == "movie") "${assets.size} 个版本" else "${grouped.keys.count { it.startsWith("episode:") }} 集已入库"
-                dataBinding.hint.text = playbackFailure ?: if (links.groupBy { it.assetId }.any { it.value.size > 1 }) "合并集共享同一文件进度" else ""
-                dataBinding.hint.isVisible = dataBinding.hint.text.isNotEmpty()
+                    if (kind == "movie") {
+                        "${assets.size} 个版本"
+                    } else {
+                        val missing = episodeGroups.count { copies -> copies.none { it.available } }
+                        "${episodeGroups.count { copies -> copies.any { it.assetId in playable } }} 集可播" +
+                            if (missing > 0) " · $missing 集缺失" else ""
+                    }
+                mergedEpisodeHint = links.groupBy { it.assetId }.any { it.value.size > 1 }
+                renderFeedback()
                 val primary =
                     if (canResume) {
                         dataBinding.resume
                     } else if (assets.isNotEmpty()) {
                         dataBinding.correct
+                    } else if (dataBinding.synopsis.isVisible) {
+                        dataBinding.synopsis
                     } else {
                         dataBinding.browse
                     }
-                val up = if (seasonNumbers.size > 1) dataBinding.seasons.children.first { it.tag == season } else primary
-                files.upTarget = up.id
-                // Direction IDs can change even when card content stays equal in DiffUtil.
-                dataBinding.files.children.forEach { it.nextFocusUpId = up.id }
+                val seasonButtons = if (seasonNumbers.size > 1) dataBinding.seasons.children.toList() else emptyList()
+                val selectedSeasonButton = seasonButtons.firstOrNull { it.tag == season }
+                val up = selectedSeasonButton ?: scanButton.takeIf { canScan } ?: primary
+                val upId = if (canScan && dataBinding.files.hasFocus() && files.upTarget == scanButton.id) scanButton.id else up.id
+                setShelfUpTarget(upId)
                 val cards =
                     grouped.map { (key, copies) ->
                         val number = key.takeIf { it.startsWith("episode:") }?.substringAfterLast(':')?.toIntOrNull()
@@ -356,11 +476,31 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                                 number != null -> "%02d · %s".format(number, episode?.title?.ifBlank { "第 $number 集" } ?: "第 $number 集")
                                 else -> "季集待确认 · ${copies.first().fileName}"
                             }
+                        val missing = copies.none { it.available }
+                        val availableVersions = copies.count { it.assetId in playable }
                         val description =
                             listOfNotNull(
-                                if (copies.none { it.available }) "文件暂不可用" else null,
+                                if (missing) {
+                                    if (kind == "tv") {
+                                        "文件缺失"
+                                    } else {
+                                        "文件暂不可用"
+                                    }
+                                } else {
+                                    null
+                                },
                                 entry?.let { historyProgress(it.history, if (merged || kind == "movie") "文件" else "本集") },
-                                if (copies.size > 1) "${copies.size} 个版本" else null,
+                                if (copies.size > 1 && (kind != "tv" || !missing)) {
+                                    if (availableVersions == copies.size ||
+                                        kind != "tv"
+                                    ) {
+                                        "${copies.size} 个版本"
+                                    } else {
+                                        "$availableVersions 个可用版本"
+                                    }
+                                } else {
+                                    null
+                                },
                                 if (merged) "合并集" else null
                             ).joinToString(" · ").ifBlank { sources[copies.first().libraryId].orEmpty() }
                         MetadataEpisodeCard(
@@ -374,7 +514,8 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                                 entry?.let { historyPercent(it.history) }
                             ),
                             number?.let { "%02d".format(it) } ?: "▶",
-                            copies.any { it.assetId == latest?.asset?.assetId }
+                            copies.any { it.assetId == latest?.asset?.assetId },
+                            kind == "tv" && missing
                         )
                     }
                 val hadListFocus = dataBinding.files.hasFocus()
@@ -388,25 +529,47 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                 renderedSeason = season
                 dataBinding.files.isVisible = cards.isNotEmpty()
                 dataBinding.loadingShelf.isVisible = false
-                dataBinding.emptyPanel.isVisible = cards.isEmpty()
-                dataBinding.detailStatus.text = if (work == null) "作品资料暂不可用，可从媒体库检查来源。" else "还没有发现这部作品的文件。"
-                dataBinding.browse.isVisible = cards.isEmpty()
+                val showBrowse = cards.isEmpty() || kind == "tv" && !canScan
+                dataBinding.emptyPanel.isVisible = showBrowse
+                dataBinding.emptyPanel.minimumHeight = if (cards.isEmpty()) (136.667f * resources.displayMetrics.density).toInt() else 0
+                dataBinding.detailStatus.text =
+                    when {
+                        work == null -> "作品资料暂不可用，可从媒体库检查来源。"
+                        kind == "tv" && !canScan -> "还没有可扫描的目录，请从媒体库找到剧集文件。"
+                        else -> "还没有发现这部作品的文件。"
+                    }
+                dataBinding.browse.isVisible = showBrowse
                 sizeEpisodeShelf(cards)
-                dataBinding.seasons.children.forEach {
-                    it.nextFocusUpId = primary.id
-                    it.nextFocusDownId = if (cards.isNotEmpty()) R.id.files else R.id.browse
+                val shelfTarget = if (cards.isNotEmpty()) dataBinding.files else dataBinding.browse
+                val headerControls = seasonButtons + listOfNotNull(scanButton.takeIf { canScan })
+                headerControls.forEachIndexed { index, button ->
+                    button.nextFocusUpId = primary.id
+                    button.nextFocusLeftId = headerControls.getOrNull(index - 1)?.id ?: button.id
+                    button.nextFocusRightId = headerControls.getOrNull(index + 1)?.id ?: button.id
+                    button.nextFocusDownId = shelfTarget.id
+                    button.setOnKeyListener { _, code, event ->
+                        if (code == KeyEvent.KEYCODE_DPAD_DOWN && event.action == KeyEvent.ACTION_DOWN) {
+                            setShelfUpTarget(button.id)
+                            shelfTarget.requestFocus()
+                        } else {
+                            false
+                        }
+                    }
                 }
-                dataBinding.browse.nextFocusUpId = if (dataBinding.synopsis.isVisible) R.id.synopsis else R.id.browse
+                dataBinding.browse.nextFocusUpId = if (cards.isNotEmpty()) R.id.files else up.id
+                dataBinding.files.nextFocusDownId = if (showBrowse) R.id.browse else View.NO_ID
                 listOf(dataBinding.resume, dataBinding.synopsis, dataBinding.correct).forEach { action ->
                     val down =
                         when {
-                            seasonNumbers.size > 1 -> up
+                            selectedSeasonButton != null -> selectedSeasonButton
                             cards.isNotEmpty() -> dataBinding.files
+                            canScan -> scanButton
                             else -> dataBinding.browse
                         }
                     action.nextFocusDownId = down.id
                     action.setOnKeyListener { _, code, event ->
                         if (code == KeyEvent.KEYCODE_DPAD_DOWN && event.action == KeyEvent.ACTION_DOWN) {
+                            if (down == dataBinding.files) setShelfUpTarget(up.id)
                             down.requestFocus()
                             true
                         } else {
@@ -431,7 +594,9 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                         cards.indexOfFirst { it.card.key == key }.takeIf { it >= 0 }
                             ?: cards.indexOfFirst { it.lastWatched }.takeIf { it >= 0 && (!initialized || seasonChanged) }
                             ?: if (hadListFocus && !seasonChanged) previousPosition.coerceIn(0, (cards.size - 1).coerceAtLeast(0)) else 0
-                    if (cards.isNotEmpty()) dataBinding.files.setSelectedPosition(selected)
+                    if (cards.isNotEmpty() && dataBinding.files.getSelectedPosition() != selected) {
+                        dataBinding.files.setSelectedPosition(selected)
+                    }
                     if (!initialized) {
                         savedListState?.let { dataBinding.files.layoutManager?.onRestoreInstanceState(it) }
                         savedListState = null
@@ -446,24 +611,30 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                                 when {
                                     target != null -> target.requestFocus()
                                     canResume -> dataBinding.resume.requestFocus()
-                                    cards.any { card -> grouped[card.card.key].orEmpty().any { it.available } } -> {
+                                    cards.any { card -> grouped[card.card.key].orEmpty().any { it.assetId in playable } } -> {
                                         dataBinding.files.setSelectedPosition(
                                             cards.indexOfFirst { card ->
-                                                grouped[card.card.key].orEmpty().any { it.available }
+                                                grouped[card.card.key].orEmpty().any { it.assetId in playable }
                                             }
                                         )
                                         dataBinding.files.requestFocus()
                                     }
+                                    canScan -> scanButton.requestFocus()
                                     assets.isNotEmpty() -> dataBinding.correct.requestFocus()
                                     else -> dataBinding.browse.requestFocus()
                                 }
                             }
                         }
                     } else if (hadListFocus && cards.isEmpty() || currentFocus?.isShown != true || currentFocus?.isFocusable != true) {
-                        primary.requestFocus()
+                        if (canScan) scanButton.requestFocus() else primary.requestFocus()
                     }
                 }
             }
+    }
+
+    private fun setShelfUpTarget(id: Int) {
+        files.upTarget = id
+        dataBinding.files.children.forEach { it.nextFocusUpId = id }
     }
 
     private fun sizeEpisodeShelf(cards: List<MetadataEpisodeCard>) {
@@ -536,6 +707,11 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
         episode: Int? = null
     ) {
         if (copies.isEmpty()) return
+        if (kind == "tv" && !correct && copies.none { it.available }) {
+            showPlaybackFailure(episode?.let { "第 $it 集文件缺失" } ?: "文件缺失")
+            if (dataBinding.scanEpisodes.isVisible) dataBinding.scanEpisodes.requestFocus()
+            return
+        }
         if (copies.size == 1) {
             open(copies.single(), correct, season, episode)
             return
@@ -544,12 +720,14 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
             this,
             copies.map { asset ->
                 val history = projected.find { it.asset?.assetId == asset.assetId }?.history
+                val source = sources[asset.libraryId] ?: "来源 ${asset.libraryId}"
+                val status = if (kind == "tv") "文件缺失" else "暂不可用"
                 SheetActionBean(
                     asset.assetId,
-                    "${sources[asset.libraryId] ?: "来源 ${asset.libraryId}"}${if (!asset.available) "（暂不可用）" else ""}",
+                    if (asset.available) source else "$source（$status）",
                     R.drawable.ic_local_file,
                     "${asset.fileName}\n${history?.let { historyProgress(it) } ?: "尚未观看"}",
-                    enabled = correct || asset.available
+                    enabled = correct || asset.assetId in playableIds
                 )
             },
             if (correct) "选择要管理的文件" else "选择实际文件版本"
@@ -571,10 +749,10 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                 .build(RouteTable.Local.MetadataMatch)
                 .withLong("assetId", asset.assetId)
                 .navigation()
-        } else if (!asset.available) {
-            dataBinding.hint.text = "文件暂不可用，请检查来源或选择其他版本。"
-            dataBinding.hint.isVisible = true
-            ToastCenter.showWarning(dataBinding.hint.text.toString())
+        } else if (asset.assetId !in playableIds) {
+            val message = if (asset.available) "文件已变化，请重新识别" else "文件暂不可用，请检查来源或选择其他版本。"
+            showPlaybackFailure(message)
+            ToastCenter.showWarning(message)
         } else {
             playbackFailure = null
             viewModel.play(asset, season, episode)

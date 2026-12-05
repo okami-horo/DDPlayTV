@@ -3,7 +3,7 @@ object Versions {
     const val compileSdkVersion = 36
     const val minSdkVersion = 25
     const val targetSdkVersion = 35
-    const val versionCode = 76
-    const val versionName = "4.2.9"
+    const val versionCode = 77
+    const val versionName = "4.2.10"
     const val ndkVersion = "25.2.9519653"
 }

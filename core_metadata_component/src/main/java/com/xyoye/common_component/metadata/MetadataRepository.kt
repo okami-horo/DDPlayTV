@@ -70,15 +70,20 @@ class MetadataRepository(
         database.withTransaction {
             requireSource(expected)
             val old = dao.asset(expected.libraryId, expected.contentGeneration, snapshot.locatorKey)
-            val changed =
+            val identityOrContentChanged =
                 old != null &&
                     (
                         old.uniqueKey != snapshot.reference.uniqueKey ||
-                            old.fileName != snapshot.fileName ||
                             old.storagePath != snapshot.reference.storagePath ||
+                            old.protocolReference != snapshot.reference.protocolReference ||
                             (old.size != null && snapshot.size != null && old.size != snapshot.size) ||
                             (old.modifiedAt != null && snapshot.modifiedAt != null && old.modifiedAt != snapshot.modifiedAt)
                     )
+            val renamed = old != null && old.fileName != snapshot.fileName
+            val stableRename =
+                renamed &&
+                    !identityOrContentChanged &&
+                    (snapshot.stableIdentity || snapshot.reference.protocolReference != null)
             val asset =
                 MediaAsset(
                     old?.assetId ?: 0,
@@ -94,14 +99,16 @@ class MetadataRepository(
                     snapshot.modifiedAt,
                     old?.discoveredAt ?: System.currentTimeMillis(),
                     true,
-                    (old?.revision ?: 1) + if (changed) 1 else 0,
+                    (old?.revision ?: 1) + if (identityOrContentChanged || renamed || old?.available == false) 1 else 0,
                     runId ?: old?.lastSeenRun
                 )
             val saved = asset.copy(assetId = dao.putAsset(asset))
             val binding = dao.binding(saved.assetId)
             if (binding == null) {
                 dao.putBinding(MediaBinding(saved.assetId))
-            } else if (changed) {
+            } else if (stableRename && binding.state == "MATCHED" && binding.failure != "FILE_CHANGED") {
+                if (binding.taskId != null) dao.putBinding(binding.copy(revision = binding.revision + 1, taskId = null))
+            } else if (identityOrContentChanged || renamed) {
                 dao.putBinding(
                     binding.copy(
                         state = if (binding.state == "IGNORED") "IGNORED" else "NEEDS_CONFIRMATION",
@@ -183,6 +190,85 @@ class MetadataRepository(
         dao.markMissing(source.libraryId, source.contentGeneration, snapshot.path, runId)
         dao.putDirectory(MetadataScanDirectory(runId, snapshot.path, true))
     }
+
+    internal suspend fun reconcileSeriesDirectory(
+        seriesId: Long,
+        source: CatalogSourceState,
+        known: List<MediaAsset>,
+        snapshot: CatalogDirectorySnapshot
+    ): Triple<Int, Int, Int> =
+        database.withTransaction {
+            requireSource(source)
+            if (!snapshot.complete || snapshot.files.any { it.libraryId != source.libraryId }) {
+                throw TmdbFailure("DIRECTORY_INCOMPLETE")
+            }
+            val seen = snapshot.files.associateBy { it.locatorKey }
+            var missing = 0
+            var restored = 0
+            var renamed = 0
+            for (expected in known) {
+                val asset = dao.asset(expected.assetId) ?: continue
+                val binding = dao.binding(asset.assetId) ?: continue
+                if (asset != expected ||
+                    asset.libraryId != source.libraryId ||
+                    asset.contentGeneration != source.contentGeneration ||
+                    binding.mediaKind != "tv" ||
+                    binding.tmdbId != seriesId
+                ) {
+                    continue
+                }
+                val file = seen[asset.locatorKey]
+                if (file != null) {
+                    index(file, source)
+                    if (!asset.available) restored++
+                    if (asset.fileName != file.fileName &&
+                        binding.state == "MATCHED" &&
+                        dao.binding(asset.assetId)?.state == "MATCHED"
+                    ) {
+                        renamed++
+                    }
+                } else if (asset.available && asset.locatorKey !in snapshot.presentLocators) {
+                    dao.putAsset(asset.copy(available = false, revision = asset.revision + 1))
+                    missing++
+                }
+            }
+            Triple(missing, restored, renamed)
+        }
+
+    internal suspend fun indexSeriesCandidate(
+        file: CatalogFileSnapshot,
+        source: CatalogSourceState,
+        seriesId: Long
+    ): MediaAsset? =
+        database.withTransaction {
+            requireSource(source)
+            val previous = dao.asset(source.libraryId, source.contentGeneration, file.locatorKey)
+            if (previous != null && !canRecognizeForSeries(dao.binding(previous.assetId), seriesId)) return@withTransaction null
+            index(file, source)
+        }
+
+    internal suspend fun beginSeriesCandidate(
+        asset: MediaAsset,
+        seriesId: Long,
+        expected: CatalogSourceState
+    ): BindingTicket? =
+        database.withTransaction {
+            requireSource(expected)
+            if (dao.asset(asset.assetId) != asset || !canRecognizeForSeries(dao.binding(asset.assetId), seriesId)) {
+                return@withTransaction null
+            }
+            begin(asset.assetId)
+        }
+
+    private fun canRecognizeForSeries(
+        binding: MediaBinding?,
+        seriesId: Long
+    ): Boolean =
+        binding == null ||
+            !binding.locked &&
+            binding.state != "MATCHED" &&
+            binding.state != "IGNORED" &&
+            (binding.tmdbId == null || binding.mediaKind == "tv" && binding.tmdbId == seriesId)
 
     suspend fun bind(
         ticket: BindingTicket,
@@ -378,11 +464,14 @@ class MetadataRepository(
     suspend fun season(
         id: Long,
         number: Int,
-        refresh: Boolean = false
+        refresh: Boolean = false,
+        requiredEpisodes: List<Int> = emptyList()
     ): List<MetadataEpisode> {
         require(number >= 0)
         val existing = dao.episodes(id, number)
-        if (!refresh && existing.isNotEmpty()) return existing
+        if (!refresh && existing.isNotEmpty() && requiredEpisodes.all { number -> existing.any { it.episodeNumber == number } }) {
+            return existing
+        }
         val resource = "season/$id/$number"
         val generation = resourceLock.withLock { generations.incrementAndGet().also { latestResources[resource] = it } }
         val data = shared("season/$id/$number/zh-CN", refresh) { service.season(id, number, "zh-CN") }

@@ -1,5 +1,6 @@
 package com.xyoye.local_component.ui.metadata
 
+import android.graphics.LightingColorFilter
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.view.isVisible
@@ -12,7 +13,8 @@ import com.xyoye.local_component.databinding.ItemMetadataEpisodeBinding
 data class MetadataEpisodeCard(
     val card: MetadataCard,
     val number: String,
-    val lastWatched: Boolean
+    val lastWatched: Boolean,
+    val missing: Boolean
 )
 
 class MetadataEpisodeAdapter(
@@ -31,6 +33,7 @@ class MetadataEpisodeAdapter(
         }
     ) {
     var upTarget: Int = 0
+    private val missingImageFilter = LightingColorFilter(0xFFA6A6A6.toInt(), 0)
 
     init {
         stateRestorationPolicy = StateRestorationPolicy.PREVENT_WHEN_EMPTY
@@ -51,6 +54,8 @@ class MetadataEpisodeAdapter(
             cardSubtitle.text = item.card.subtitle
             episodeNumber.text = item.number
             cardImage.load(item.card.image)
+            cardImage.colorFilter = if (item.missing) missingImageFilter else null
+            cardSubtitle.setTextColor(if (item.missing) 0xFFE2BC94.toInt() else 0xFF8F95A5.toInt())
             cardProgress.isVisible = item.card.progress != null
             cardProgress.progress = item.card.progress ?: 0
             lastWatched.isVisible = item.lastWatched

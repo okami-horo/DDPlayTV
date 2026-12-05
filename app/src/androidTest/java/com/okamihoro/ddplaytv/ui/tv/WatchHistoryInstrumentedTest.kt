@@ -23,6 +23,7 @@ import com.xyoye.common_component.config.PlayerConfig
 import com.xyoye.common_component.database.DatabaseProvider
 import com.xyoye.common_component.database.repository.MediaLibraryRepository
 import com.xyoye.common_component.extension.toMd5String
+import com.xyoye.common_component.metadata.MetadataCoordinator
 import com.xyoye.common_component.utils.ActivityHelper
 import com.xyoye.data_component.entity.*
 import com.xyoye.data_component.enums.MediaType
@@ -132,6 +133,8 @@ class WatchHistoryInstrumentedTest {
             assertVisibleFocus(page)
             screenshot("scrolled")
             send(KeyEvent.KEYCODE_DPAD_UP)
+            assertEquals(R.id.scan_episodes, page.currentFocus?.id)
+            send(KeyEvent.KEYCODE_DPAD_UP)
             assertEquals(R.id.resume, page.currentFocus?.id)
             send(KeyEvent.KEYCODE_DPAD_RIGHT)
             assertEquals(R.id.synopsis, page.currentFocus?.id)
@@ -204,6 +207,8 @@ class WatchHistoryInstrumentedTest {
             repeat(8) { send(KeyEvent.KEYCODE_DPAD_RIGHT) }
             assertVisibleFocus(page)
             send(KeyEvent.KEYCODE_DPAD_UP)
+            assertEquals(R.id.scan_episodes, page.currentFocus?.id)
+            send(KeyEvent.KEYCODE_DPAD_UP)
             assertEquals(R.id.resume, page.currentFocus?.id)
             assertVisibleFocus(page)
         }
@@ -215,8 +220,8 @@ class WatchHistoryInstrumentedTest {
             dao.putAsset(assets.getValue(1 to 3).copy(available = false))
         }
         detail { _, page ->
-            repeat(2) { send(KeyEvent.KEYCODE_DPAD_RIGHT) }
-            assertEquals("episode:1:3", selectedKey(page))
+            assertEquals(R.id.resume, page.currentFocus?.id)
+            assertEquals("选择可用版本", page.findViewById<TextView>(R.id.resume).text.toString())
             send(KeyEvent.KEYCODE_DPAD_CENTER)
             await("Versions open") { !page.hasWindowFocus() }
             val root = instrumentation.uiAutomation.rootInActiveWindow
@@ -225,8 +230,7 @@ class WatchHistoryInstrumentedTest {
             assertTrue("Only the available NAS copy can receive initial focus", focus.findAccessibilityNodeInfosByText("NAS").isNotEmpty())
             screenshot("unavailable-version")
             send(KeyEvent.KEYCODE_BACK)
-            await("Version cancel restores episode") { page.hasWindowFocus() && list(page).hasFocus() }
-            assertEquals("episode:1:3", selectedKey(page))
+            await("Version cancel restores its caller") { page.hasWindowFocus() && page.currentFocus?.id == R.id.resume }
         }
     }
 
@@ -356,17 +360,111 @@ class WatchHistoryInstrumentedTest {
         runBlocking { dao.putAsset(assets.getValue(1 to 3).copy(available = false)) }
         detail { _, page ->
             assertFalse(page.findViewById<View>(R.id.resume).isEnabled)
-            assertTrue(page.findViewById<TextView>(R.id.resume_note).text.contains("暂不可用"))
+            assertTrue(page.findViewById<TextView>(R.id.resume_note).text.contains("文件缺失"))
             assertTrue(list(page).hasFocus())
             assertEquals("episode:1:1", selectedKey(page))
             screenshot("missing")
             repeat(2) { send(KeyEvent.KEYCODE_DPAD_RIGHT) }
             send(KeyEvent.KEYCODE_DPAD_CENTER)
-            await("Known missing message") { page.findViewById<TextView>(R.id.hint).text.contains("暂不可用") }
-            assertTrue(list(page).hasFocus())
+            await("Known missing message") { page.findViewById<TextView>(R.id.hint).text.contains("文件缺失") }
+            assertEquals(R.id.scan_episodes, page.currentFocus?.id)
             assertFalse(ActivityHelper.instance.getTopActivity() is PlayerActivity)
         }
     }
+
+    @Test fun episodeScanFindsDeletedFilesAndRestoresTheirOriginalHistoryInPlace() {
+        val original = assets.getValue(1 to 3)
+        val missing = assets.getValue(1 to 4)
+        val restored = assets.getValue(1 to 5)
+        val fixture = File("/sdcard/Download/ddplaytv-tmdb-fixture.mp4")
+        runBlocking {
+            addEpisode(0, 1)
+            addEpisode(2, 1)
+            val version = addEpisode(1, 3, alternate.id)
+            addHistory(version, 3600, now - 20000)
+            dao.putAsset(restored.copy(available = false))
+        }
+        detail { _, page ->
+            val scan = page.findViewById<TextView>(R.id.scan_episodes)
+            val count = page.findViewById<TextView>(R.id.episode_count)
+            val hint = page.findViewById<TextView>(R.id.hint)
+            val seasons = page.findViewById<android.widget.LinearLayout>(R.id.seasons)
+            assertEquals("11 集可播 · 1 集缺失", count.text.toString())
+            assertEquals(seasons.getChildAt(0).height, scan.height)
+            screenshot("episode-scan-idle")
+            send(KeyEvent.KEYCODE_DPAD_DOWN)
+            repeat(seasons.childCount) {
+                if (page.currentFocus?.id != scan.id) send(KeyEvent.KEYCODE_DPAD_RIGHT)
+            }
+            await("Scan reachable from season row") { page.currentFocus?.id == scan.id }
+            assertVisibleFocus(page)
+            screenshot("episode-scan-focused")
+            assertTrue(File(original.storagePath).delete())
+            assertTrue(File(missing.storagePath).delete())
+            assertTrue(runBlocking { dao.asset(original.assetId)!!.available })
+            send(KeyEvent.KEYCODE_DPAD_CENTER)
+            await("Directory check updates detail") {
+                hint.text.contains("2 个版本缺失") &&
+                    hint.text.contains("1 个版本恢复") &&
+                    count.text.toString() == "11 集可播 · 1 集缺失"
+            }
+            assertEquals(scan.id, page.currentFocus?.id)
+            screenshot("episode-scan-result")
+            runBlocking {
+                assertFalse(dao.asset(original.assetId)!!.available)
+                assertFalse(dao.asset(missing.assetId)!!.available)
+                assertTrue(dao.asset(restored.assetId)!!.available)
+                assertEquals(3, dao.bindingEpisodes(original.assetId).single().episodeNumber)
+                assertEquals(8400L, db.getPlayHistoryDao().getPlayHistory(original.uniqueKey, library.id)?.videoPosition)
+            }
+            send(KeyEvent.KEYCODE_DPAD_DOWN)
+            await("Scan returns to the remembered episode") { list(page).hasFocus() && selectedKey(page) == "episode:1:3" }
+            send(KeyEvent.KEYCODE_DPAD_UP)
+            assertEquals(scan.id, page.currentFocus?.id)
+            fixture.copyTo(File(original.storagePath), overwrite = true)
+            fixture.copyTo(File(missing.storagePath), overwrite = true)
+            send(KeyEvent.KEYCODE_DPAD_CENTER)
+            await("The previous files and progress return") {
+                hint.text.contains("2 个版本恢复") &&
+                    count.text.toString() == "12 集可播" &&
+                    page.findViewById<TextView>(R.id.resume_note).text.contains("42%")
+            }
+            assertEquals(scan.id, page.currentFocus?.id)
+            assertTrue(runBlocking { dao.asset(original.assetId)!!.available })
+        }
+        ActivityScenario.launch(com.xyoye.user_component.ui.activities.metadata.MetadataSettingsActivity::class.java).use {
+            await("The existing task page displays the series scan") {
+                val root = instrumentation.uiAutomation.rootInActiveWindow
+                root?.findAccessibilityNodeInfosByText("剧集快扫")?.isNotEmpty() == true
+            }
+            send(KeyEvent.KEYCODE_BACK)
+        }
+    }
+
+    @Test fun media3CanResumeTheAvailableVersionAtItsOwnPosition() = alternateResume(PlayerType.TYPE_EXO_PLAYER)
+
+    @Test fun mpvCanResumeTheAvailableVersionAtItsOwnPosition() = alternateResume(PlayerType.TYPE_MPV_PLAYER)
+
+    private fun alternateResume(kernel: PlayerType) =
+        withQueueSettings(kernel, false) {
+            val version =
+                runBlocking {
+                    dao.putAsset(assets.getValue(1 to 3).copy(available = false))
+                    addEpisode(1, 3, alternate.id).also { addHistory(it, 3600, now - 20000) }
+                }
+            detail { _, page ->
+                assertEquals("选择可用版本", page.findViewById<TextView>(R.id.resume).text.toString())
+                send(KeyEvent.KEYCODE_DPAD_CENTER)
+                await("Version dialog opens before playback") { !page.hasWindowFocus() }
+                val root = instrumentation.uiAutomation.rootInActiveWindow
+                assertTrue(root.findAccessibilityNodeInfosByText("18%").isNotEmpty())
+                assertTrue(root.findAccessibilityNodeInfosByText("42%").isNotEmpty())
+                send(KeyEvent.KEYCODE_DPAD_CENTER)
+                checkPlaying(version, 3600)
+                backTo(page)
+                assertEquals(R.id.resume, page.currentFocus?.id)
+            }
+        }
 
     @Test fun emptyAndInvalidWorkRemainReachableWithoutFakeEpisodes() {
         runBlocking {
@@ -443,6 +541,10 @@ class WatchHistoryInstrumentedTest {
     }
 
     @Test fun pendingDataShowsLoadingWithoutEmptyActionsOrPrematureFocus() {
+        val scans = MetadataCoordinator.seriesScans
+        MetadataCoordinator.startSeriesScan(workId, library.id)
+        await("An earlier scan finished") { scans.value[workId]?.running == false }
+        val scanSummary = requireNotNull(scans.value[workId]).summary
         val application = context.applicationContext as android.app.Application
         // Hold the state producer before STARTED, leaving the real UI at its initial data state.
         val holdData =
@@ -487,14 +589,16 @@ class WatchHistoryInstrumentedTest {
                         .putExtra("kind", "tv")
                         .putExtra("tmdbId", workId)
                 ).use { scenario ->
+                    screenshot("initial-detail")
                     scenario.onActivity { page ->
                         assertEquals("正在读取作品资料…", page.findViewById<TextView>(R.id.title).text)
                         assertFalse(page.findViewById<View>(R.id.resume).isEnabled)
                         assertFalse(page.findViewById<View>(R.id.browse).isShown)
                         assertFalse(page.findViewById<View>(R.id.correct).isShown)
+                        assertFalse(page.findViewById<View>(R.id.scan_episodes).isShown)
+                        assertFalse("Scan feedback must wait for the detail data", page.findViewById<View>(R.id.hint).isShown)
                         assertNull(page.currentFocus)
                     }
-                    screenshot("initial-detail")
                 }
             ActivityScenario.launch(TvMainActivity::class.java).use { scenario ->
                 scenario.onActivity { page ->
@@ -507,7 +611,10 @@ class WatchHistoryInstrumentedTest {
         } finally {
             application.unregisterActivityLifecycleCallbacks(holdData)
         }
-        detail { _, page -> assertEquals(R.id.resume, page.currentFocus?.id) }
+        detail { _, page ->
+            assertEquals(R.id.resume, page.currentFocus?.id)
+            assertEquals(scanSummary, page.findViewById<TextView>(R.id.hint).text.toString())
+        }
     }
 
     @Test fun unidentifiedHistoryStillPlaysItsOwnFileAndEmptyHomeRestoresHeroFocus() {
@@ -1004,7 +1111,8 @@ class WatchHistoryInstrumentedTest {
                     "posterFrame" to page.findViewById<View>(R.id.poster_frame),
                     "poster" to page.findViewById<View>(R.id.poster),
                     "resume" to page.findViewById<View>(R.id.resume),
-                    "shelfTitle" to page.findViewById<View>(R.id.episodes_title)
+                    "shelfTitle" to page.findViewById<View>(R.id.episodes_title),
+                    "scan" to page.findViewById<View>(R.id.scan_episodes)
                 )
             list(page).children.forEach { card ->
                 views["image-${list(page).getChildAdapterPosition(card)}"] = card.findViewById(R.id.card_image)

@@ -6,13 +6,18 @@ import coil.imageLoader
 import com.xyoye.common_component.base.BaseViewModel
 import com.xyoye.common_component.base.app.BaseApplication
 import com.xyoye.common_component.metadata.MetadataCoordinator
+import com.xyoye.common_component.metadata.SeriesScanState
 import com.xyoye.common_component.network.tmdb.TmdbClient
 import com.xyoye.data_component.entity.MetadataScanRun
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 class MetadataSettingsViewModel : BaseViewModel() {
-    val scans = MetadataCoordinator.repository.dao.observeScans()
+    val scans =
+        combine(MetadataCoordinator.repository.dao.observeScans(), MetadataCoordinator.seriesScans) { runs, series ->
+            series.values.reversed() + runs
+        }
     val message = MutableLiveData("")
     val configured get() = TmdbClient.configured
 
@@ -25,6 +30,14 @@ class MetadataSettingsViewModel : BaseViewModel() {
 
     fun cancel(scan: MetadataScanRun) {
         MetadataCoordinator.cancel(scan.runId)
+    }
+
+    fun cancel(scan: SeriesScanState) {
+        MetadataCoordinator.cancelSeriesScan(scan.seriesId)
+    }
+
+    fun retry(scan: SeriesScanState) {
+        MetadataCoordinator.startSeriesScan(scan.seriesId)
     }
 
     fun retry(scan: MetadataScanRun) {

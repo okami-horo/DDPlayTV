@@ -105,6 +105,7 @@ function resize(){const box=document.getElementById('workspace');const fullscree
 document.getElementById('fullscreen').onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await viewport.requestFullscreen();resize();defaultFocus();};new ResizeObserver(resize).observe(document.getElementById('workspace'));document.addEventListener('fullscreenchange',resize);render();resize();
 }
 </script>
+<script src="series-episode-scan-prototype.js"></script>
 <script src="series-cinema-prototype.js"></script>
 </body>
 </html>

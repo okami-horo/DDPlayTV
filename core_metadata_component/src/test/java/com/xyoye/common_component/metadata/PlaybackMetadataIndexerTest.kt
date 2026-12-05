@@ -130,6 +130,24 @@ class PlaybackMetadataIndexerTest {
             assertEquals(14, repository.dao.directoryAssets(10, 1, "/shows").size)
         }
 
+    @Test fun invalidatingARereadSourcePreventsAnOldPlaybackSnapshotFromRestoringAMissingVersion() =
+        runBlocking {
+            service.titles += "tv" to TmdbTitle(42, name = "Show", overview = "Synopsis")
+            val anchor = file("Show S01E01.mkv")
+            val sibling = file("Show S01E02.mkv")
+            files = listOf(anchor, sibling)
+            indexer.process(input(anchor), "old-directory")
+            val indexed = asset(sibling)
+            repository.dao.putAsset(indexed.copy(available = false, revision = indexed.revision + 1))
+            files = listOf(anchor)
+
+            indexer.invalidateSource(10)
+            indexer.process(input(anchor), "after-quick-scan")
+
+            assertEquals(2, directoryReads)
+            assertFalse(repository.dao.asset(indexed.assetId)!!.available)
+        }
+
     @Test fun ambiguousAndTruncatedSearchesRemainUnboundAndAreSuppressedUntilRetry() =
         runBlocking {
             service.titles +=

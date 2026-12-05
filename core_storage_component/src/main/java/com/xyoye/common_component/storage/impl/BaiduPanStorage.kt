@@ -435,8 +435,7 @@ class BaiduPanStorage internal constructor(
             ?: repository
                 .xpanList(dir = path, start = offset, limit = DEFAULT_PAGE_LIMIT)
                 .getOrThrow()
-                .list
-                .orEmpty()
+                .let { directoryPage(it.list, offset, DEFAULT_PAGE_LIMIT) }
 
     private fun withAccessToken(
         url: String,

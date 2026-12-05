@@ -21,6 +21,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -41,9 +42,64 @@ object MetadataCoordinator {
     private val sourceLocks = mutableMapOf<Int, Mutex>()
     private val scans = mutableMapOf<String, Job>()
     private val scanKeys = mutableMapOf<String, String>()
+    private val seriesScanJobs = mutableMapOf<Long, Job>()
+    private val mutableSeriesScans = MutableStateFlow<Map<Long, SeriesScanState>>(emptyMap())
+    val seriesScans = mutableSeriesScans.asStateFlow()
     private val ready by lazy { scope.launch { repository.dao.interruptScans() } }
     private val automatic by lazy { AutomaticMetadataRecognizer(repository) }
     private val playbackIndexer by lazy { PlaybackMetadataIndexer(repository) }
+    private val episodeScanner by lazy {
+        SeriesEpisodeScanner(repository, { library, path ->
+            playbackIndexer.invalidateSource(library.id)
+            reader.directory(library, path)
+        }) { id ->
+            scanLock.withLock { sourceLocks.getOrPut(id) { Mutex() } }
+        }
+    }
+
+    fun startSeriesScan(
+        seriesId: Long,
+        preferredLibrary: Int? = null
+    ) {
+        synchronized(seriesScanJobs) {
+            if (seriesScanJobs.containsKey(seriesId)) return
+            mutableSeriesScans.update { scans ->
+                val retained = scans.entries.filter { it.key != seriesId }
+                val recent = retained.filter { it.value.running } + retained.filterNot { it.value.running }.takeLast(49)
+                recent.associate { it.toPair() } + (seriesId to SeriesScanState(seriesId))
+            }
+            val job =
+                scope.launch(start = CoroutineStart.LAZY) {
+                    ready.join()
+                    try {
+                        episodeScanner.scan(seriesId, preferredLibrary) { updateSeriesScan(seriesId, it) }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        updateSeriesScan(seriesId) { it.copy(failure = failureCategory(error)) }
+                    }
+                }
+            seriesScanJobs[seriesId] = job
+            job.invokeOnCompletion { error ->
+                synchronized(seriesScanJobs) {
+                    updateSeriesScan(seriesId) { it.copy(running = false, cancelled = error is CancellationException) }
+                    seriesScanJobs.remove(seriesId)
+                }
+            }
+            job.start()
+        }
+    }
+
+    fun cancelSeriesScan(seriesId: Long) {
+        synchronized(seriesScanJobs) { seriesScanJobs[seriesId] }?.cancel()
+    }
+
+    private fun updateSeriesScan(
+        seriesId: Long,
+        change: (SeriesScanState) -> SeriesScanState
+    ) {
+        mutableSeriesScans.update { it + (seriesId to change(it.getValue(seriesId))) }
+    }
 
     fun startPlayback(
         version: PlaybackSessionVersion,

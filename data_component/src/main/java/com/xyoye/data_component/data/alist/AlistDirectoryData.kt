@@ -13,9 +13,9 @@ import kotlinx.parcelize.Parcelize
 @JsonClass(generateAdapter = true)
 data class AlistDirectoryData(
     @Json(name = "total")
-    val fileCount: Int = 0,
+    val fileCount: Int? = null,
     @Json(name = "content")
-    val fileList: List<AlistFileData> = emptyList(),
+    val fileList: List<AlistFileData>? = null,
     @Json(name = "filtered_total")
     val filteredTotal: Int? = null,
     @Json(name = "has_more")

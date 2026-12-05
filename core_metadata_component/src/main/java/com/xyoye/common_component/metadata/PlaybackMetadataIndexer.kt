@@ -6,6 +6,7 @@ import com.xyoye.common_component.services.PlaybackMetadataFile
 import com.xyoye.common_component.storage.catalog.CatalogDirectorySnapshot
 import com.xyoye.common_component.storage.catalog.CatalogFileSnapshot
 import com.xyoye.common_component.storage.catalog.CatalogSourceReader
+import com.xyoye.data_component.entity.CatalogSourceState
 import com.xyoye.data_component.entity.MediaLibraryEntity
 import com.xyoye.data_component.entity.MetadataScanRun
 import kotlinx.coroutines.currentCoroutineContext
@@ -22,7 +23,11 @@ class PlaybackMetadataIndexer(
 ) {
     private val recognizer = AutomaticMetadataRecognizer(repository)
     private val cacheLock = Mutex()
-    private val directories = LinkedHashMap<String, Pair<Long, CatalogDirectorySnapshot>>()
+    private val directories = LinkedHashMap<Pair<CatalogSourceState, String>, Pair<Long, CatalogDirectorySnapshot>>()
+
+    internal suspend fun invalidateSource(libraryId: Int) {
+        cacheLock.withLock { directories.keys.removeAll { it.first.libraryId == libraryId } }
+    }
 
     suspend fun process(
         input: PlaybackMetadataFile,
@@ -69,7 +74,7 @@ class PlaybackMetadataIndexer(
                 return
             }
             val parsed = MediaNameParser.parse(asset.fileName)
-            val key = "${input.source}|$parent"
+            val key = input.source to parent
             val snapshot =
                 cacheLock.withLock {
                     val cached = directories[key]

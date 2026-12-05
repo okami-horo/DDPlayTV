@@ -12,7 +12,9 @@ import com.xyoye.common_component.storage.PagedStorage
 import com.xyoye.common_component.storage.Storage
 import com.xyoye.common_component.storage.StorageFactory
 import com.xyoye.common_component.storage.file.StorageFile
+import com.xyoye.common_component.storage.file.impl.Cloud115StorageFile
 import com.xyoye.common_component.storage.file.impl.DocumentStorageFile
+import com.xyoye.common_component.storage.file.impl.Open115StorageFile
 import com.xyoye.common_component.storage.file.impl.VideoStorageFile
 import com.xyoye.common_component.storage.impl.DocumentFileStorage
 import com.xyoye.common_component.storage.impl.FtpStorage
@@ -46,6 +48,19 @@ class CatalogSourceReader(
                 )
 
         fun capture(file: StorageFile): PlaybackFileReference = PlaybackReferenceFactory.reference(file)
+
+        fun canScanDirectory(
+            library: MediaLibraryEntity,
+            path: String
+        ): Boolean =
+            supports(library.mediaType) &&
+                path.isNotBlank() &&
+                (library.mediaType != MediaType.LOCAL_STORAGE || path != library.url)
+
+        fun directoryKey(
+            type: MediaType,
+            path: String
+        ): String = if (type == MediaType.EXTERNAL_STORAGE) path else path.trimEnd('/').ifBlank { "/" }
 
         // SAF document IDs are opaque. Only a verified listing can establish their parent.
         internal fun parentPath(file: StorageFile): String {
@@ -119,7 +134,8 @@ class CatalogSourceReader(
                         .filter {
                             it.isDirectory
                         }.map { it.path },
-                    videos.all { it.canRead() }
+                    videos.all { it.canRead() },
+                    entries.filterNot { it.isDirectory }.mapTo(hashSetOf()) { "path:${it.path}" }
                 )
             }
             if (storage is DocumentFileStorage) return@withStorage documentDirectory(storage, path)
@@ -130,12 +146,13 @@ class CatalogSourceReader(
                 try {
                     files.addAll(storage.openDirectory(directory, false))
                     val identities = files.mapTo(mutableSetOf()) { it.uniqueKey() }
+                    if (identities.size != files.size) throw IOException("DIRECTORY_INCOMPLETE")
                     while (storage is PagedStorage && storage.hasMore()) {
                         currentCoroutineContext().ensureActive()
                         val page = storage.loadMore().getOrThrow()
                         files.addAll(page)
                         val advanced = page.count { identities.add(it.uniqueKey()) }
-                        if (advanced == 0 && storage.hasMore()) throw IOException("DIRECTORY_INCOMPLETE")
+                        if (advanced != page.size || page.isEmpty() && storage.hasMore()) throw IOException("DIRECTORY_INCOMPLETE")
                     }
                     currentCoroutineContext().ensureActive()
                     if (files.any { !it.canRead() }) throw IOException("DIRECTORY_INCOMPLETE")
@@ -144,7 +161,8 @@ class CatalogSourceReader(
                         actualPath,
                         files.distinctBy { it.uniqueKey() }.filter { it.isVideoFile() }.map { snapshot(it, actualPath) },
                         files.filter { it.isDirectory() }.map { it.storagePath() }.distinct(),
-                        true
+                        true,
+                        files.filterNot { it.isDirectory() }.mapTo(hashSetOf()) { locator(capture(it)) }
                     )
                 } finally {
                     files.forEach { it.close() }
@@ -177,6 +195,7 @@ class CatalogSourceReader(
                 ?: throw IOException("DIRECTORY_INCOMPLETE")
         val files = mutableListOf<CatalogFileSnapshot>()
         val directories = mutableListOf<String>()
+        val present = hashSetOf<String>()
         cursor.use {
             while (it.moveToNext()) {
                 currentCoroutineContext().ensureActive()
@@ -186,8 +205,9 @@ class CatalogSourceReader(
                 val file = DocumentStorageFile(child, storage)
                 if (file.isDirectory()) {
                     directories += childUri.toString()
-                } else if (file.isVideoFile()) {
-                    files += snapshot(file, documentUri.toString())
+                } else {
+                    if (!present.add(locator(capture(file)))) throw IOException("DIRECTORY_INCOMPLETE")
+                    if (file.isVideoFile()) files += snapshot(file, documentUri.toString())
                 }
             }
             if (it.extras.getBoolean(DocumentsContract.EXTRA_LOADING, false) ||
@@ -196,7 +216,7 @@ class CatalogSourceReader(
                 throw IOException("DIRECTORY_INCOMPLETE")
             }
         }
-        return CatalogDirectorySnapshot(documentUri.toString(), files, directories, true)
+        return CatalogDirectorySnapshot(documentUri.toString(), files, directories, true, present)
     }
 
     private suspend fun <T> withStorage(
@@ -230,11 +250,15 @@ class CatalogSourceReader(
         return CatalogFileSnapshot(
             file.storage.library.id,
             reference,
-            reference.protocolReference?.let { "id:$it" } ?: "path:${reference.storagePath}",
+            locator(reference),
             file.fileName(),
             parent,
             (local?.length() ?: file.fileLength()).takeIf { it > 0 },
-            modified
+            modified,
+            stableIdentity = file is Open115StorageFile || file is Cloud115StorageFile || file is DocumentStorageFile
         )
     }
+
+    private fun locator(reference: PlaybackFileReference): String =
+        reference.protocolReference?.let { "id:$it" } ?: "path:${reference.storagePath}"
 }

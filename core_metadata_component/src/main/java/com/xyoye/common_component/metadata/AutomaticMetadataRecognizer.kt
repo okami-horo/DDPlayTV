@@ -2,6 +2,7 @@ package com.xyoye.common_component.metadata
 
 import com.xyoye.common_component.network.tmdb.TmdbFailure
 import com.xyoye.data_component.data.tmdb.TmdbTitle
+import com.xyoye.data_component.entity.CatalogSourceState
 import com.xyoye.data_component.entity.MediaAsset
 import com.xyoye.data_component.entity.MetadataWork
 import kotlinx.coroutines.CancellationException
@@ -14,7 +15,8 @@ class AutomaticMetadataRecognizer(
     suspend fun recognize(
         asset: MediaAsset,
         force: Boolean = false,
-        sameWork: MetadataWork? = null
+        sameWork: MetadataWork? = null,
+        seriesScanSource: CatalogSourceState? = null
     ): String {
         val previous = repository.dao.binding(asset.assetId)
         val changed = previous?.evidence == "INPUT_CHANGED" || previous?.failure == "FILE_CHANGED"
@@ -27,7 +29,12 @@ class AutomaticMetadataRecognizer(
                 if (!transient || now() - previous.attemptedAt < 300_000) return if (transient) "FAILED" else previous.state
             }
         }
-        val ticket = repository.begin(asset.assetId)
+        val ticket =
+            if (seriesScanSource != null) {
+                repository.beginSeriesCandidate(asset, requireNotNull(sameWork).tmdbId, seriesScanSource) ?: return "SKIPPED"
+            } else {
+                repository.begin(asset.assetId)
+            }
 
         suspend fun unresolved(reason: String): String {
             repository.recordResult(ticket, "NEEDS_CONFIRMATION", reason)
@@ -66,7 +73,12 @@ class AutomaticMetadataRecognizer(
             val work = sameWork ?: repository.details(match.kind, match.title.id)
             val episodes =
                 if (work.mediaKind == "tv") {
-                    val available = repository.season(work.tmdbId, requireNotNull(parsed.season))
+                    val available =
+                        repository.season(
+                            work.tmdbId,
+                            requireNotNull(parsed.season),
+                            requiredEpisodes = if (seriesScanSource != null) parsed.episodes else emptyList()
+                        )
                     if (!parsed.episodes.all { number ->
                             available.any { it.episodeNumber == number }
                         }
@@ -89,6 +101,12 @@ class AutomaticMetadataRecognizer(
             return "FAILED"
         }
     }
+
+    internal fun matchesSeries(
+        fileName: String,
+        parentPath: String,
+        work: MetadataWork
+    ): Boolean = MediaMatcher.automatic(MediaNameParser.parse(fileName, parentPath), listOf(candidate(work))) != null
 
     private fun candidate(work: MetadataWork) =
         MediaCandidate(

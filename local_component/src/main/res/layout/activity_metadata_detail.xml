@@ -36,15 +36,36 @@
             </LinearLayout>
         </FrameLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingTop="8dp" android:paddingBottom="12dp" android:clipChildren="false" android:clipToPadding="false">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="28.667dp" android:layout_marginBottom="9.333dp" android:paddingHorizontal="40dp" android:gravity="center_vertical" android:clipChildren="false">
+            <LinearLayout android:id="@+id/episode_heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="28.667dp" android:layout_marginBottom="9.333dp" android:paddingHorizontal="40dp" android:gravity="center_vertical" android:clipChildren="false">
                 <TextView android:id="@+id/episodes_title" style="@style/Cinema.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="剧集" android:textSize="16sp" />
                 <TextView android:id="@+id/episode_count" style="@style/Cinema.Body" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:textColor="#8994A9" android:textSize="8.667sp" />
                 <TextView android:id="@+id/season_label" android:visibility="gone" style="@style/Cinema.Body" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#ABB5C6" android:textSize="9.333sp" />
                 <HorizontalScrollView android:id="@+id/season_scroll" android:layout_width="280dp" android:layout_height="wrap_content" android:focusable="false" android:scrollbars="none" android:visibility="gone" android:clipToPadding="false">
                     <LinearLayout android:id="@+id/seasons" android:layout_width="wrap_content" android:layout_height="wrap_content" android:padding="2dp" android:orientation="horizontal" android:gravity="center_vertical" android:clipChildren="false" />
                 </HorizontalScrollView>
+                <Button
+                    android:id="@+id/scan_episodes"
+                    style="@style/Cinema.Button"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_marginEnd="0dp"
+                    android:minHeight="24sp"
+                    android:minWidth="72sp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingVertical="0dp"
+                    android:includeFontPadding="false"
+                    android:background="@drawable/series_scan_button"
+                    android:drawableStart="@drawable/series_ic_scan"
+                    android:drawablePadding="4.667dp"
+                    android:drawableTint="@color/series_scan_text"
+                    android:text="@string/metadata_scan_episodes"
+                    android:textColor="@color/series_scan_text"
+                    android:textSize="10sp"
+                    android:visibility="gone" />
             </LinearLayout>
-            <TextView android:id="@+id/hint" style="@style/Cinema.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="40dp" android:paddingBottom="6.667dp" android:textColor="#D8C1A4" android:textSize="8.667sp" android:visibility="gone" />
+            <TextView android:id="@+id/hint" style="@style/Cinema.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="40dp" android:paddingBottom="2dp" android:textColor="#D8C1A4" android:textSize="8.667sp" android:visibility="gone" android:accessibilityLiveRegion="polite" />
             <com.rubensousa.dpadrecyclerview.DpadRecyclerView android:id="@+id/files" android:layout_width="match_parent" android:layout_height="wrap_content" android:nestedScrollingEnabled="false" android:paddingStart="34.667dp" android:paddingEnd="34.667dp" android:paddingTop="0dp" android:paddingBottom="8dp" android:clipToPadding="false" android:visibility="gone" />
             <LinearLayout android:id="@+id/loading_shelf" android:layout_width="match_parent" android:layout_height="121dp" android:paddingStart="40dp" android:paddingTop="5.333dp" android:alpha="0.5" android:importantForAccessibility="noHideDescendants">
                 <View android:layout_width="200dp" android:layout_height="112.667dp" android:layout_marginEnd="14.667dp" android:background="@drawable/series_still_placeholder" />

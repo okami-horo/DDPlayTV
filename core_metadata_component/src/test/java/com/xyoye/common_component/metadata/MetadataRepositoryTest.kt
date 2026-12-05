@@ -17,7 +17,11 @@ import com.xyoye.data_component.entity.*
 import com.xyoye.data_component.enums.MediaType
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -25,6 +29,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.IOException
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE)
@@ -123,6 +128,41 @@ class MetadataRepositoryTest {
             assertEquals(123L, binding.tmdbId)
         }
 
+    @Test fun renameOfMatchedStableFilePreservesEpisodesAndRejectsAnOlderRecognition() =
+        runBlocking {
+            val source = repository.source(10)
+            val file =
+                snapshot().let {
+                    it.copy(locatorKey = "id:42", reference = it.reference.copy(protocolReference = "42"))
+                }
+            val original = repository.index(file, source)
+            repository.bind(repository.begin(original.assetId), work("tv"), listOf(episode(1)), false)
+            val oldTicket = repository.begin(original.assetId)
+
+            val renamed = repository.index(file.copy(fileName = "Clean.mkv"), source)
+
+            assertEquals(original.assetId, renamed.assetId)
+            assertEquals(original.uniqueKey, renamed.uniqueKey)
+            assertEquals("Clean.mkv", renamed.fileName)
+            assertEquals("MATCHED", repository.dao.binding(renamed.assetId)?.state)
+            assertEquals(
+                1,
+                repository.dao
+                    .bindingEpisodes(renamed.assetId)
+                    .single()
+                    .episodeNumber
+            )
+            expectStale { repository.bind(oldTicket, work("tv"), listOf(episode(2)), false) }
+
+            val scan =
+                scanSeries { _, _ ->
+                    CatalogDirectorySnapshot("/", listOf(file.copy(fileName = "New.mkv")), emptyList(), true)
+                }
+            assertEquals(1, scan.renamed)
+            assertTrue(scan.summary.contains("更新 1 个文件名"))
+            assertEquals("MATCHED", repository.dao.binding(renamed.assetId)?.state)
+        }
+
     @Test fun incompleteDirectoryDoesNotMarkMissingAndCompleteDirectoryDoes() =
         runBlocking {
             val asset = asset()
@@ -136,6 +176,152 @@ class MetadataRepositoryTest {
             assertTrue(requireNotNull(repository.dao.asset(asset.assetId)).available)
             repository.completeDirectory(source, snapshot.copy(complete = true), "scan")
             assertFalse(requireNotNull(repository.dao.asset(asset.assetId)).available)
+        }
+
+    @Test fun seriesScanReconcilesOnlyThisSeriesAndUsesTheUnfilteredListing() =
+        runBlocking {
+            val original = asset("/Show S00E01.mkv")
+            val stillPresent = asset("/Show S00E03.mkv")
+            val other = asset("/Other Show S00E01.mkv")
+            repository.bind(repository.begin(original.assetId), work("tv"), listOf(episode(1)), false)
+            repository.bind(repository.begin(stillPresent.assetId), work("tv"), listOf(episode(3)), false)
+            repository.bind(repository.begin(other.assetId), work("movie"), emptyList(), true)
+            val newFile =
+                snapshot("/Show S00E02.mkv").let {
+                    it.copy(reference = it.reference.copy(uniqueKey = "new-episode"))
+                }
+            val listing =
+                CatalogDirectorySnapshot(
+                    "/",
+                    listOf(newFile),
+                    listOf("/new-season"),
+                    true,
+                    setOf(newFile.locatorKey, stillPresent.locatorKey)
+                )
+
+            val result =
+                scanSeries { _, path ->
+                    assertEquals("/", path)
+                    listing
+                }
+
+            assertEquals(1, result.checked)
+            assertEquals(1, result.missing)
+            assertEquals(setOf(0 to 2), result.newEpisodes)
+            assertFalse(repository.dao.asset(original.assetId)!!.available)
+            assertEquals(
+                1,
+                repository.dao
+                    .bindingEpisodes(original.assetId)
+                    .single()
+                    .episodeNumber
+            )
+            assertTrue(repository.dao.asset(stillPresent.assetId)!!.available)
+            assertTrue(repository.dao.asset(other.assetId)!!.available)
+            val missingRevision = repository.dao.asset(original.assetId)!!.revision
+            assertEquals(0, scanSeries { _, _ -> listing }.missing)
+            assertEquals(missingRevision, repository.dao.asset(original.assetId)!!.revision)
+
+            val originalFile = snapshot("/Show S00E01.mkv")
+            val restored =
+                scanSeries { _, _ ->
+                    listing.copy(files = listOf(newFile, originalFile), presentLocators = listing.presentLocators + originalFile.locatorKey)
+                }
+            assertEquals(1, restored.restored)
+            assertTrue(repository.dao.asset(original.assetId)!!.available)
+        }
+
+    @Test fun quickScanCanReportPendingMetadataAndPreservesAnOfflineSource() =
+        runBlocking {
+            val second = library.copy(id = 11, displayName = "Offline", url = "https://offline.fixture.test")
+            database.getMediaLibraryDao().insert(second)
+            val untouchedFile = snapshot("/Show S00E03.mkv").copy(libraryId = second.id)
+            val untouched = repository.index(untouchedFile, repository.source(second.id))
+            val missing = asset("/Show S00E01.mkv")
+            repository.bind(repository.begin(untouched.assetId), work("tv"), listOf(episode(3)), false)
+            repository.bind(repository.begin(missing.assetId), work("tv"), listOf(episode(1)), false)
+            service.seasonFailure = TmdbFailure("NOT_CONFIGURED")
+            val discovered = snapshot("/Show S00E02.mkv")
+
+            val result =
+                scanSeries { mediaLibrary, _ ->
+                    if (mediaLibrary.id == second.id) throw IOException("offline")
+                    CatalogDirectorySnapshot("/", listOf(discovered), emptyList(), true)
+                }
+
+            assertEquals(2, result.directories)
+            assertEquals(1, result.checked)
+            assertEquals(setOf(second.id), result.uncheckedSources.keys)
+            assertEquals(1, result.pending)
+            assertFalse(repository.dao.asset(missing.assetId)!!.available)
+            assertTrue(repository.dao.asset(untouched.assetId)!!.available)
+            assertTrue(result.newEpisodes.isEmpty())
+        }
+
+    @Test fun incompleteOrStaleQuickScanDoesNotCommitAbsence() =
+        runBlocking {
+            val file = asset("/Show S00E01.mkv")
+            repository.bind(repository.begin(file.assetId), work("tv"), listOf(episode(1)), false)
+            val incomplete = scanSeries { _, _ -> CatalogDirectorySnapshot("/", emptyList(), emptyList(), false) }
+            assertEquals(0, incomplete.checked)
+            assertTrue(repository.dao.asset(file.assetId)!!.available)
+
+            val stale =
+                scanSeries { _, _ ->
+                    MediaLibraryRepository.insert(library, invalidateRequests = true)
+                    CatalogDirectorySnapshot("/", emptyList(), emptyList(), true)
+                }
+            assertEquals(0, stale.checked)
+            assertTrue(repository.dao.asset(file.assetId)!!.available)
+        }
+
+    @Test fun seriesScanCannotReplaceAnotherBindingOrAnExplicitIgnore() =
+        runBlocking {
+            val anchor = asset("/Show S00E01.mkv")
+            val other = asset("/Show S00E02.mkv")
+            val ignored = asset("/Show S00E03.mkv")
+            repository.bind(repository.begin(anchor.assetId), work("tv"), listOf(episode(1)), false)
+            repository.bind(repository.begin(other.assetId), work("movie").copy(tmdbId = 456), emptyList(), true)
+            repository.ignore(repository.begin(ignored.assetId))
+
+            val result =
+                scanSeries { _, _ ->
+                    CatalogDirectorySnapshot(
+                        "/",
+                        listOf(snapshot("/Show S00E01.mkv"), snapshot("/Show S00E02.mkv"), snapshot("/Show S00E03.mkv")),
+                        emptyList(),
+                        true
+                    )
+                }
+
+            assertEquals(1, result.checked)
+            assertEquals(0, result.pending)
+            assertEquals(456L, repository.dao.binding(other.assetId)?.tmdbId)
+            assertEquals("IGNORED", repository.dao.binding(ignored.assetId)?.state)
+        }
+
+    @Test fun cancellingDuringAnotherDirectoryLeavesOnlyTheCompletedChanges() =
+        runBlocking {
+            val source = repository.source(10)
+            val first = repository.index(snapshot("/first/Show S00E01.mkv").copy(parentPath = "/first"), source)
+            val second = repository.index(snapshot("/second/Show S00E02.mkv").copy(parentPath = "/second"), source)
+            repository.bind(repository.begin(first.assetId), work("tv"), listOf(episode(1)), false)
+            repository.bind(repository.begin(second.assetId), work("tv"), listOf(episode(2)), false)
+            val startedSecond = CompletableDeferred<Unit>()
+            val job =
+                launch {
+                    scanSeries { _, path ->
+                        if (path == "/second") {
+                            startedSecond.complete(Unit)
+                            awaitCancellation()
+                        }
+                        CatalogDirectorySnapshot(path, emptyList(), emptyList(), true)
+                    }
+                }
+            startedSecond.await()
+            job.cancelAndJoin()
+            assertFalse(repository.dao.asset(first.assetId)!!.available)
+            assertTrue(repository.dao.asset(second.assetId)!!.available)
         }
 
     @Test fun languageFallbackAndSeasonRequestsAreShared() =
@@ -255,6 +441,15 @@ class MetadataRepositoryTest {
 
     private suspend fun asset(path: String = "/file.mkv") = repository.index(snapshot(path), repository.source(10))
 
+    private suspend fun scanSeries(read: suspend (MediaLibraryEntity, String) -> CatalogDirectorySnapshot): SeriesScanState {
+        var state = SeriesScanState(123)
+        val locks = mutableMapOf<Int, Mutex>()
+        SeriesEpisodeScanner(repository, read) { locks.getOrPut(it) { Mutex() } }.scan(123, 10) {
+            state = it(state)
+        }
+        return state.copy(running = false)
+    }
+
     private fun work(kind: String) = MetadataWork(kind, 123, "Show", "Show", "", "2024", "", 0.0, null, null, "zh-CN", "", 1, 1)
 
     private fun episode(number: Int) = MetadataEpisode(123, 0, number, number.toLong(), "Episode", "", "", null)
@@ -270,6 +465,7 @@ class MetadataRepositoryTest {
     private class FixtureService : TmdbService {
         var fail = false
         var seasonRequests = 0
+        var seasonFailure: TmdbFailure? = null
         var movie: (suspend () -> TmdbTitle)? = null
 
         override suspend fun configuration() =
@@ -321,6 +517,7 @@ class MetadataRepositoryTest {
             language: String
         ): TmdbSeason {
             seasonRequests++
+            seasonFailure?.let { throw it }
             return TmdbSeason(season, episodes = (1..3).map { TmdbEpisode(it.toLong(), it, season, "Episode", "Overview") })
         }
     }

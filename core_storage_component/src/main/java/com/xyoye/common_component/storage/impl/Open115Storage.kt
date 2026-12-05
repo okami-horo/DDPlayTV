@@ -602,8 +602,7 @@ class Open115Storage internal constructor(
             ?: repository
                 .listFiles(cid, DEFAULT_PAGE_LIMIT, offset, showDir = "1")
                 .getOrThrow()
-                .data
-                .orEmpty()
+                .let { directoryPage(it.data, offset, DEFAULT_PAGE_LIMIT, it.count) }
 
     private fun buildParentPath(breadcrumbIds: List<String>): String {
         if (breadcrumbIds.isEmpty()) {

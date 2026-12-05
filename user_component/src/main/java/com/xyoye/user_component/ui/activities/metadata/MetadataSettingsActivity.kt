@@ -9,6 +9,7 @@ import com.xyoye.common_component.config.RouteTable
 import com.xyoye.common_component.extension.collectAtStarted
 import com.xyoye.common_component.extension.setData
 import com.xyoye.common_component.extension.vertical
+import com.xyoye.common_component.metadata.SeriesScanState
 import com.xyoye.common_component.utils.view.ItemDecorationSpace
 import com.xyoye.common_component.weight.dialog.CommonDialog
 import com.xyoye.data_component.entity.MetadataScanRun
@@ -36,7 +37,35 @@ class MetadataSettingsActivity : BaseActivity<MetadataSettingsViewModel, Activit
             nextFocusDownId = dataBinding.clearCache.id
             adapter =
                 buildAdapter {
-                    setupDiffUtil { areItemsTheSame { old, new -> (old as MetadataScanRun).runId == (new as MetadataScanRun).runId } }
+                    setupDiffUtil {
+                        areItemsTheSame { old, new ->
+                            when {
+                                old is MetadataScanRun && new is MetadataScanRun -> old.runId == new.runId
+                                old is SeriesScanState && new is SeriesScanState -> old.seriesId == new.seriesId
+                                else -> false
+                            }
+                        }
+                    }
+                    addItem<SeriesScanState, ItemMetadataTaskBinding>(R.layout.item_metadata_task) {
+                        initView { scan, _, _ ->
+                            val action = if (scan.running) "取消任务" else "重试"
+                            itemBinding.title.text = "剧集快扫 · $action"
+                            itemBinding.summary.text = "${scan.title}\n${scan.summary}"
+                            itemBinding.root.setOnClickListener {
+                                CommonDialog
+                                    .Builder(this@MetadataSettingsActivity)
+                                    .apply {
+                                        content = if (scan.running) "停止扫描？已核对的结果会保留。" else "重新核对本剧已关联的目录？"
+                                        addPositive { dialog ->
+                                            dialog.dismiss()
+                                            if (scan.running) viewModel.cancel(scan) else viewModel.retry(scan)
+                                        }
+                                        addNegative()
+                                    }.build()
+                                    .show()
+                            }
+                        }
+                    }
                     addItem<MetadataScanRun, ItemMetadataTaskBinding>(R.layout.item_metadata_task) {
                         initView { run, _, _ ->
                             val running = run.state in setOf("RUNNING", "QUEUED", "WAITING_NETWORK")

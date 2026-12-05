@@ -17,6 +17,7 @@ import com.xyoye.data_component.data.DanmuEpisodeData
 import com.xyoye.data_component.entity.MediaLibraryEntity
 import kotlinx.coroutines.ensureActive
 import java.io.File
+import java.io.IOException
 
 /**
  * Created by xyoye on 2022/12/29
@@ -27,6 +28,27 @@ abstract class AbstractStorage(
 ) : Storage {
     // Resolver instances must preserve protocol failures for structured playback errors.
     internal var throwPlaybackErrors: Boolean = false
+
+    protected fun <T> directoryPage(
+        items: List<T>?,
+        offset: Int,
+        limit: Int,
+        total: Long? = null
+    ): List<T> {
+        val page = items.orEmpty()
+        val nextOffset = offset.toLong() + page.size
+        if (throwPlaybackErrors &&
+            (
+                items == null &&
+                    (offset != 0 || total != 0L) ||
+                    total != null &&
+                    (nextOffset > total || page.size < limit && nextOffset < total)
+            )
+        ) {
+            throw IOException("DIRECTORY_INCOMPLETE")
+        }
+        return page
+    }
 
     override var library: MediaLibraryEntity = libraryEntity
 

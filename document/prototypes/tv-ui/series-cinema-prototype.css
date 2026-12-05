@@ -143,6 +143,57 @@ body.sc-review{background:#07080b;color:#f4f5f8;margin:0;overflow:hidden;font-fa
 .sc-switcher .sc-cycle{padding:11px 9px;color:#c4cede}
 .sc-switcher button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .sc-status{max-width:260px;text-align:right;line-height:1.8}
+.sc-scan-review .sc-seasons{gap:12px}
+.sc-scan-review .sc-season,
+.sc-scan-review .sc-episode-scan{
+  min-height:calc(36px * var(--fs));
+  border-radius:8px;
+  font-size:calc(15px * var(--fs));
+  line-height:1.25;
+}
+.sc-scan-review .sc-season{padding:0 14px}
+.sc-scan-review .sc-episode-scan{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-width:calc(108px * var(--fs));
+  padding:0 12px;
+  background:#ffffff12;
+  color:#eef2f9;
+  white-space:nowrap;
+}
+.sc-scan-review .sc-episode-scan svg{
+  flex:none;
+  width:calc(15px * var(--fs));
+  height:calc(15px * var(--fs));
+}
+.sc-scan-review .sc-episode-scan:focus{
+  background:#edf1f7;
+  color:#171d27;
+  box-shadow:0 3px 12px #0007;
+}
+@media(prefers-reduced-motion:no-preference){
+  .sc-episode-scan[aria-busy=true] svg{animation:sc-scan-spin 1s linear infinite}
+}
+@keyframes sc-scan-spin{to{transform:rotate(360deg)}}
+.sc-scan-review .sc-shelf:has(.sc-scan-feedback) .sc-shelf-heading{margin-bottom:4px}
+.sc-screen .sc-scan-feedback{
+  margin:0 60px 2px;
+  color:#b4bfd0;
+  font-size:calc(13px * var(--fs));
+  line-height:1.55;
+}
+.sc-screen .sc-scan-warning{color:#e2bc94}
+.sc-file-missing .sc-still img{filter:saturate(.45) brightness(.65)}
+.sc-file-missing .sc-card-sub{color:#e2bc94}
+.sc-scan-review .sc-dialog button[data-key^="scan-version-"]:disabled{
+  opacity:1;
+  background:#ffffff08;
+  color:#a9b4c4;
+  cursor:default;
+}
+.sc-scan-review .sc-dialog button[data-key^="scan-version-"]:disabled small:last-child{color:#e2bc94}
 .sc-viewport:fullscreen{width:100vw!important;height:100vh!important;border-radius:0;display:grid;place-items:center;background:#000}
 .sc-viewport:fullscreen .sc-canvas{position:relative;transform-origin:center}
 body.sc-capture .sc-toolbar,body.sc-capture .sc-footer{display:none}

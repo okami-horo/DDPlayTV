@@ -45,11 +45,17 @@ class AlistStorage(
             val response = AlistRepository.openDirectory(rootUrl, token, file.filePath(), page).getOrThrow()
             val data = response.successData ?: throw java.io.IOException(response.message.ifBlank { "Alist directory request failed" })
             val previousSize = files.size
-            data.fileList.forEach { item ->
-                val entry = AlistStorageFile(file.filePath(), item, this)
-                files[entry.uniqueKey()] = entry
+            val total = data.filteredTotal ?: data.fileCount
+            if (throwPlaybackErrors && data.fileList == null && (page != 1 || total != 0)) {
+                throw java.io.IOException("DIRECTORY_INCOMPLETE")
             }
-            val hasMore = data.hasMore ?: (files.size < (data.filteredTotal ?: data.fileCount))
+            data.fileList.orEmpty().forEach { item ->
+                val entry = AlistStorageFile(file.filePath(), item, this)
+                if (files.put(entry.uniqueKey(), entry) != null && throwPlaybackErrors) {
+                    throw java.io.IOException("DIRECTORY_INCOMPLETE")
+                }
+            }
+            val hasMore = data.hasMore ?: (files.size < (total ?: 0))
             if (!hasMore) return files.values.toList()
             if (files.size == previousSize) throw java.io.IOException("DIRECTORY_INCOMPLETE")
             page++

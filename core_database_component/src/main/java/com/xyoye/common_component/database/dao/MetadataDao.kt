@@ -81,6 +81,18 @@ interface MetadataDao {
 
     @Query(
         """
+        SELECT a.* FROM media_asset a
+        JOIN media_binding b ON b.assetId = a.assetId
+        JOIN catalog_source s ON s.libraryId = a.libraryId AND s.contentGeneration = a.contentGeneration
+        JOIN media_library l ON l.id = a.libraryId
+        WHERE b.mediaKind = 'tv' AND b.tmdbId = :seriesId AND l.media_type != 'remote_storage'
+        ORDER BY a.assetId
+        """
+    )
+    suspend fun seriesAssets(seriesId: Long): List<MediaAsset>
+
+    @Query(
+        """
         SELECT e.* FROM media_binding_episode e JOIN media_binding b ON b.assetId = e.assetId
         WHERE b.mediaKind = 'tv' AND b.tmdbId = :id ORDER BY e.seasonNumber, e.episodeNumber, e.ordinal
     """
@@ -157,7 +169,7 @@ interface MetadataDao {
     @Query(
         """
         UPDATE media_asset SET available = 0, revision = revision + 1
-        WHERE libraryId = :libraryId AND contentGeneration = :generation AND parentPath = :parent
+        WHERE libraryId = :libraryId AND contentGeneration = :generation AND parentPath = :parent AND available = 1
         AND (lastSeenRun IS NULL OR lastSeenRun != :runId)
     """
     )

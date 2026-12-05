@@ -1,5 +1,9 @@
 # DDPlayTV 深色 UI 网页原型
 
+## 剧集详情快速扫描（2026-11-30）
+
+运行 `node document/prototypes/tv-ui/server.cjs 4191` 后，[打开本地预览](http://127.0.0.1:4191/series-detail-prototype.html?review=cinema&variant=hero&feature=episode-scan)。用方向键、Enter、Esc 操作。「场景」可切换到来源离线、文件缺失、替代版本、改名及其他示例，支持 130% 字号和全屏。扫描与播放使用示例数据。[设计和覆盖](../../../docs/superpowers/designs/2026-11-30-series-episode-scan-design.md)
+
 ## 当前全部界面交互检查（2026-11-11）
 
 [打开统一检查入口](current-app/index.html)，或使用 [离线单文件](current-app/dist/DDPlayTV.html)。整合 74 个页面 / 面板入口，支持遥控器键盘导航、逐层返回、焦点恢复、示例设置保存及异常状态切换，按 F1 查看目录。运行 `node document/prototypes/tv-ui/current-app/server.cjs` 后访问 [本地预览](http://127.0.0.1:4193/current-app/)。

@@ -10,12 +10,14 @@ data class CatalogFileSnapshot(
     val fileName: String,
     val parentPath: String,
     val size: Long?,
-    val modifiedAt: Long?
+    val modifiedAt: Long?,
+    val stableIdentity: Boolean = false
 )
 
 data class CatalogDirectorySnapshot(
     val path: String,
     val files: List<CatalogFileSnapshot>,
     val directories: List<String>,
-    val complete: Boolean
+    val complete: Boolean,
+    val presentLocators: Set<String> = files.mapTo(hashSetOf()) { it.locatorKey }
 )

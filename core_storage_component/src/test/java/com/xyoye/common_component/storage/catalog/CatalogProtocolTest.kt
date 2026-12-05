@@ -69,6 +69,26 @@ class CatalogProtocolTest {
             }
         }
 
+    @Test fun sameFolder115RenameRetainsStableIdentityAndTheListingIncludesNonVideos() =
+        runBlocking {
+            val library = library(MediaType.OPEN_115_STORAGE)
+            var name = "Show S01E03.mkv"
+            val storage =
+                Open115Storage(library) { _, _ ->
+                    listOf(Open115FileItem(fid = "3", fc = "1", fn = name), Open115FileItem(fid = "4", fc = "1", fn = "notes.txt"))
+                }
+            val reader = CatalogSourceReader { catalogStorage(storage, Open115StorageFile.root(storage)) {} }
+            val before = reader.directory(library, "").files.single()
+            name = "Clean.mkv"
+            val listing = reader.directory(library, "")
+            val after = listing.files.single()
+            assertTrue(after.stableIdentity)
+            assertEquals(before.locatorKey, after.locatorKey)
+            assertEquals(before.reference.uniqueKey, after.reference.uniqueKey)
+            assertEquals(name, after.fileName)
+            assertEquals(setOf("path:/3", "path:/4"), listing.presentLocators)
+        }
+
     @Test fun laterCloudPageFailuresAndCancellationNeverReturnCompleteOrLeakReader() =
         runBlocking {
             for (type in cloudTypes) {
@@ -88,6 +108,7 @@ class CatalogProtocolTest {
         runBlocking {
             val pages = mutableListOf<Int>()
             var failSecondPage = false
+            var emptyListing: AlistDirectoryData? = null
             val service =
                 Proxy.newProxyInstance(javaClass.classLoader, arrayOf(AlistService::class.java)) { _, method, args ->
                     when (method.name) {
@@ -99,7 +120,11 @@ class CatalogProtocolTest {
                             val page = Regex("\"page\"\\s*:\\s*(\\d+)").find(body)!!.groupValues[1].toInt()
                             pages += page
                             if (page == 2 && failSecondPage) throw IOException("offline")
-                            CommonJsonModel(code = 200, data = AlistDirectoryData(2, listOf(AlistFileData("Show S01E0$page.mkv"))))
+                            CommonJsonModel(
+                                code = 200,
+                                data =
+                                    emptyListing ?: AlistDirectoryData(2, listOf(AlistFileData("Show S01E0$page.mkv")))
+                            )
                         }
                         else -> error("Unexpected media request ${method.name}")
                     }
@@ -120,6 +145,10 @@ class CatalogProtocolTest {
             assertEquals(reference.uniqueKey, reader.file(library, reference).reference.uniqueKey)
             failSecondPage = true
             assertTrue(runCatching { reader.directory(library, "") }.isFailure)
+            emptyListing = AlistDirectoryData()
+            assertTrue(runCatching { reader.directory(library, "") }.isFailure)
+            emptyListing = AlistDirectoryData(fileCount = 0)
+            assertTrue(reader.directory(library, "").files.isEmpty())
         }
 
     @Test fun ftpCatalogRejectsSyntheticMissingFilesAndClosesItsOwnConnection() =
