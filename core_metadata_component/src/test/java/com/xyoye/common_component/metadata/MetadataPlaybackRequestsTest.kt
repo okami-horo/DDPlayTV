@@ -5,7 +5,11 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.xyoye.common_component.database.DatabaseInfo
 import com.xyoye.common_component.playback.handoff.PlayHistoryDescriptor
+import com.xyoye.common_component.playback.handoff.PlaybackFileReference
+import com.xyoye.common_component.playback.handoff.PlaybackPreparationFailure
+import com.xyoye.common_component.playback.handoff.PlaybackRequestRejected
 import com.xyoye.common_component.playback.handoff.SeriesPlaybackDescriptor
+import com.xyoye.common_component.playback.handoff.SeriesVersionSpec
 import com.xyoye.common_component.playback.handoff.StoredLibraryFileDescriptor
 import com.xyoye.data_component.entity.*
 import com.xyoye.data_component.enums.MediaType
@@ -36,6 +40,35 @@ class MetadataPlaybackRequestsTest {
         }
 
     @After fun close() = database.close()
+
+    @Test fun directoryPlaybackKeepsTheClickedFileAndUsesOnlyConfirmedEpisodeBindings() =
+        runBlocking {
+            val clicked = asset(1, 2, 1)
+            dao.putAsset(clicked.copy(fileName = "Series S01E02 1080p H.265.mkv"))
+            asset(1, 2, 2)
+            asset(1, 3, 1)
+            val request =
+                StoredLibraryFileDescriptor(
+                    clicked.libraryId,
+                    MediaType.SMB_SERVER,
+                    PlaybackFileReference(clicked.uniqueKey, clicked.storagePath)
+                )
+            val series = requests.directory(request) as SeriesPlaybackDescriptor
+            assertEquals(clicked.assetId, series.selectedFile!!.assetId)
+            assertEquals(SeriesVersionSpec("1080p", "h265", "mkv"), series.preferredVersion)
+            assertEquals(listOf(2, 3), series.entries.map { it.episodeNumber })
+            assertEquals(
+                2,
+                series.entries
+                    .first()
+                    .files.size
+            )
+
+            val reusedKey = request.copy(file = request.file.copy(storagePath = "/another.mkv"))
+            assertSame(reusedKey, requests.directory(reusedKey))
+            dao.putSource(CatalogSourceState(clicked.libraryId, 2))
+            assertSame(request, requests.directory(request))
+        }
 
     @Test fun wholeSeriesIsSortedAcrossDirectoriesSeasonsAndSourcesWithoutFetchingMetadata() =
         runBlocking {
@@ -98,6 +131,25 @@ class MetadataPlaybackRequestsTest {
             assertEquals(1, queue.selectedEpisode)
             assertEquals(listOf(1, 2), queue.queue().map { it.selectedEpisode })
             assertTrue(queue.displayTitle().contains("合并集"))
+        }
+
+    @Test fun missingHistoryVersionRoutesToTheSameSeriesWithoutSelectingItsAlternative() =
+        runBlocking {
+            val original = asset(1, 1, 1)
+            asset(1, 1, 2)
+            dao.putAsset(original.copy(available = false))
+            val history =
+                PlayHistoryEntity(
+                    id = 8,
+                    videoName = original.fileName,
+                    url = original.storagePath,
+                    mediaType = MediaType.SMB_SERVER,
+                    uniqueKey = original.uniqueKey,
+                    storageId = original.libraryId,
+                    videoPosition = 777
+                )
+            val rejected = runCatching { requests.history(history) }.exceptionOrNull() as PlaybackRequestRejected
+            assertEquals(PlaybackPreparationFailure.MissingHistoryVersion(77, 8), rejected.failure)
         }
 
     @Test fun unavailableReplacedFilesAndOldSourceGenerationsAreExcluded() =

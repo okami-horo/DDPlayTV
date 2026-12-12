@@ -11,6 +11,7 @@ import com.xyoye.common_component.extension.collectAtStarted
 import com.xyoye.common_component.extension.setData
 import com.xyoye.common_component.extension.vertical
 import com.xyoye.common_component.playback.handoff.PlaybackNavigation
+import com.xyoye.common_component.playback.handoff.PlaybackPreparationFailure
 import com.xyoye.common_component.playback.handoff.PlaybackSubmissionResult
 import com.xyoye.common_component.playback.userMessage
 import com.xyoye.common_component.weight.ToastCenter
@@ -18,6 +19,7 @@ import com.xyoye.data_component.enums.MediaType
 import com.xyoye.local_component.BR
 import com.xyoye.local_component.R
 import com.xyoye.local_component.databinding.ActivityPlayHistoryBinding
+import com.xyoye.local_component.ui.metadata.openSeriesDetail
 import com.xyoye.local_component.ui.weight.PlayHistoryMenus
 
 @Route(path = RouteTable.Local.PlayHistory)
@@ -70,7 +72,12 @@ class PlayHistoryActivity : BaseActivity<PlayHistoryViewModel, ActivityPlayHisto
                         .build(RouteTable.Player.Player)
                         .withString(PlaybackNavigation.REQUEST_ID, result.requestId)
                         .navigation(this@PlayHistoryActivity)
-                is PlaybackSubmissionResult.Rejected -> ToastCenter.showError(result.failure.userMessage())
+                is PlaybackSubmissionResult.Rejected -> {
+                    when (val failure = result.failure) {
+                        is PlaybackPreparationFailure.MissingHistoryVersion -> failure.openSeriesDetail(this@PlayHistoryActivity)
+                        else -> ToastCenter.showError(failure.userMessage())
+                    }
+                }
             }
         }
     }

@@ -17,5 +17,6 @@ fun PlaybackPreparationFailure.userMessage(): String =
         PlaybackPreparationFailure.NetworkUnavailable -> "网络连接失败，请重试"
         PlaybackPreparationFailure.UnsupportedSource, PlaybackPreparationFailure.InvalidDescriptor -> "不支持的播放资源"
         is PlaybackPreparationFailure.VersionSelectionRequired -> "请选择本集的文件版本"
+        is PlaybackPreparationFailure.MissingHistoryVersion -> "上次观看的文件已缺失，请选择可用版本"
         is PlaybackPreparationFailure.Unknown -> "准备播放失败，请重试"
     }

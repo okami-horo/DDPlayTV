@@ -64,6 +64,11 @@ sealed interface PlaybackPreparationFailure {
 
     object InvalidDescriptor : PlaybackPreparationFailure
 
+    data class MissingHistoryVersion(
+        val seriesId: Long,
+        val historyId: Int
+    ) : PlaybackPreparationFailure
+
     data class VersionSelectionRequired(
         val descriptor: SeriesPlaybackDescriptor,
         val options: List<SeriesQueueFile>
@@ -75,6 +80,11 @@ sealed interface PlaybackPreparationFailure {
         val causeFingerprint: String
     ) : PlaybackPreparationFailure
 }
+
+/** A catalog entry can reject playback before creating a pending request. */
+class PlaybackRequestRejected(
+    val failure: PlaybackPreparationFailure
+) : IllegalStateException()
 
 sealed interface PlaybackOperationResult {
     object Success : PlaybackOperationResult

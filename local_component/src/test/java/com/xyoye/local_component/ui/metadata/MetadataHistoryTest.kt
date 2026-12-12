@@ -10,6 +10,17 @@ import org.junit.Test
 import java.util.Date
 
 class MetadataHistoryTest {
+    @Test fun missingRecoveryPrefersTheClickedEpisodeWhileOrdinaryDetailResumesTheNewestFile() {
+        val state = state().copy(assets = listOf(asset(1).copy(available = false), asset(2)))
+        val rows = projectMetadataHistory(state)
+        val missing = rows.detailResumeHistory(historyHint = 0, missingHistoryId = 1)
+        assertEquals(1, missing?.history?.id)
+        assertEquals(1, initialDetailSeason(listOf(1, 2), null, missing))
+        assertEquals(2, rows.detailResumeHistory(historyHint = 1, missingHistoryId = 0)?.history?.id)
+        val tied = rows.map { it.copy(history = it.history.copy(playTime = Date(1))) }
+        assertEquals(1, tied.detailResumeHistory(historyHint = 1, missingHistoryId = 0)?.history?.id)
+    }
+
     @Test fun seriesCardsKeepAStableWorkKeyButResumeTheNewestPhysicalFile() {
         val rows = projectMetadataHistory(state())
         assertEquals(listOf(2, 1), rows.map { it.history.id })

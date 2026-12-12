@@ -66,13 +66,16 @@ class SwitchVideoSourceView
                             initView { data, _, _ ->
                                 itemBinding.sourceItem.isSelected = data.isCurrent
                                 itemBinding.sourceCurrent.isVisible = data.isCurrent
+                                itemBinding.sourceCurrent.text =
+                                    if (data.canSwitchVersion) "换版本  ✓" else "✓"
+                                itemBinding.sourceCurrent.contentDescription =
+                                    if (data.canSwitchVersion) "正在播放，按确认键换版本" else "正在播放"
                                 itemBinding.tvSourceName.text = data.title
                                 itemBinding.sourceItem.setOnFocusChangeListener { _, focused ->
                                     if (focused) viewBinding.sourceFullTitle.text = data.title
                                 }
                                 itemBinding.sourceItem.setOnClickListener {
-                                    if (data.isCurrent.not()) {
-                                        mControlWrapper.hideSettingView()
+                                    if (!data.isCurrent || data.canSwitchVersion) {
                                         switchVideoSourceBlock?.invoke(data.index)
                                     }
                                 }
@@ -94,14 +97,18 @@ class SwitchVideoSourceView
             mVideoSources.clear()
 
             val videoSource = mControlWrapper.getVideoSource()
+            viewBinding.switchVideoSourceTv.text = if (videoSource.isDirectoryQueue()) "文件列表" else "选集"
             viewBinding.sourceSummary.text = "当前播放 · 第 ${videoSource.getGroupIndex() + 1} / ${videoSource.getGroupSize()} 项"
             viewBinding.sourceFullTitle.text = videoSource.indexTitle(videoSource.getGroupIndex())
             for (index in 0 until videoSource.getGroupSize()) {
+                val current = index == videoSource.getGroupIndex()
+                val title = videoSource.indexTitle(index)
                 mVideoSources.add(
                     VideoSourceBean(
                         index,
-                        videoSource.indexTitle(index),
-                        index == videoSource.getGroupIndex(),
+                        title,
+                        current,
+                        canSwitchVersion = current && videoSource.canChooseCurrentVersion()
                     ),
                 )
             }

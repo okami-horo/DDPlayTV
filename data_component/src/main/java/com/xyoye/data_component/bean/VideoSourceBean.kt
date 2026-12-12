@@ -7,5 +7,6 @@ package com.xyoye.data_component.bean
 data class VideoSourceBean(
     val index: Int,
     val title: String,
-    val isCurrent: Boolean
+    val isCurrent: Boolean,
+    val canSwitchVersion: Boolean
 )

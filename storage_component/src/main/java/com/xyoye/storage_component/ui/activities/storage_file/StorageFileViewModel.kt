@@ -3,6 +3,7 @@ package com.xyoye.storage_component.ui.activities.storage_file
 import androidx.lifecycle.viewModelScope
 import com.xyoye.common_component.base.BaseViewModel
 import com.xyoye.common_component.extension.toMedia3SourceType
+import com.xyoye.common_component.metadata.MetadataPlaybackRequests
 import com.xyoye.common_component.playback.PlaybackEntryRequests
 import com.xyoye.common_component.playback.handoff.PlaybackLaunchOptions
 import com.xyoye.common_component.playback.handoff.PlaybackRequestInput
@@ -12,6 +13,7 @@ import com.xyoye.common_component.storage.file.StorageFile
 
 class StorageFileViewModel : BaseViewModel() {
     private val requests = PlaybackEntryRequests(viewModelScope, { loading -> if (loading) showLoading() else hideLoading() })
+    private val catalogPlayback = MetadataPlaybackRequests()
     val playEvents = requests.outcomes
 
     fun playItem(file: StorageFile) {
@@ -23,7 +25,9 @@ class StorageFileViewModel : BaseViewModel() {
                     file.storage.library.mediaType
                         .toMedia3SourceType()
             )
-        requests.submit { PlaybackRequestInput(descriptor, options, PlaybackRequestOrigin.STORAGE_FILE) }
+        requests.submit {
+            PlaybackRequestInput(catalogPlayback.directory(descriptor), options, PlaybackRequestOrigin.STORAGE_FILE)
+        }
     }
 
 //    fun locateLastPlay(storage: Storage) {

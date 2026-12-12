@@ -12,6 +12,7 @@ import com.xyoye.common_component.playback.handoff.PlaybackSourceView
 import com.xyoye.common_component.playback.handoff.ScreencastDescriptor
 import com.xyoye.common_component.playback.handoff.SeriesPlaybackDescriptor
 import com.xyoye.common_component.playback.handoff.SeriesQueueFile
+import com.xyoye.common_component.playback.handoff.SeriesVersionSpec
 import com.xyoye.common_component.playback.handoff.StoredLibraryFileDescriptor
 import com.xyoye.common_component.services.PlaybackMetadataFile
 import com.xyoye.common_component.source.factory.StorageVideoSourceFactory
@@ -27,6 +28,7 @@ import com.xyoye.common_component.storage.impl.ScreencastStorage
 import com.xyoye.common_component.storage.transport.TransportAcquisitionException
 import com.xyoye.common_component.storage.transport.TransportAcquisitionFailure
 import com.xyoye.common_component.storage.transport.releaseTransportResources
+import com.xyoye.common_component.utils.comparator.FileNameComparator
 import com.xyoye.data_component.bean.PlaybackProfile
 import com.xyoye.data_component.data.screeencast.ScreencastData
 import com.xyoye.data_component.data.screeencast.ScreencastVideoData
@@ -63,7 +65,8 @@ class ResolvedPlayback(
     val descriptor: PlaybackDescriptor,
     val identity: PlaybackSourceView,
     queue: List<PlaybackDescriptor>,
-    val metadataFile: PlaybackMetadataFile? = null
+    val metadataFile: PlaybackMetadataFile? = null,
+    val playableVersionCount: Int = 1
 ) {
     val queue: List<PlaybackDescriptor> = Collections.unmodifiableList(queue.toList())
 }
@@ -104,14 +107,24 @@ class PlaybackSourceResolver internal constructor(
     suspend fun resolve(
         descriptor: PlaybackDescriptor,
         profile: PlaybackProfile? = null
-    ): PlaybackResolutionResult {
+    ): PlaybackResolutionResult = checkNotNull(resolve(descriptor, profile, nativePreload = false))
+
+    /** A file with a resume point requires a controlled switch, before any transport is opened. */
+    suspend fun resolveNativeSeries(descriptor: SeriesPlaybackDescriptor): PlaybackResolutionResult? =
+        resolve(descriptor, null, nativePreload = true)
+
+    private suspend fun resolve(
+        descriptor: PlaybackDescriptor,
+        profile: PlaybackProfile?,
+        nativePreload: Boolean
+    ): PlaybackResolutionResult? {
         val ownership = ResolutionOwnership()
         var source: StorageVideoSource? = null
         var delivered = false
         try {
             val result =
                 withContext(ioDispatcher) {
-                    val resolved = resolveFile(descriptor, ownership)
+                    val resolved = resolveFile(descriptor, ownership, nativePreload) ?: return@withContext null
                     val file = resolved.file
                     if (!file.isFile()) fail(PlaybackPreparationFailure.FileMissing)
                     if (!file.canRead()) fail(PlaybackPreparationFailure.PermissionDenied)
@@ -139,10 +152,17 @@ class PlaybackSourceResolver internal constructor(
                             file.storage.library.id
                         )
                     PlaybackResolutionResult.Success(
-                        ResolvedPlayback(created, resolved.descriptor, identity, resolved.queue, resolved.metadataFile)
+                        ResolvedPlayback(
+                            created,
+                            resolved.descriptor,
+                            identity,
+                            resolved.queue,
+                            resolved.metadataFile,
+                            resolved.playableVersionCount
+                        )
                     )
                 }
-            delivered = true
+            delivered = result != null
             return result
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -162,12 +182,13 @@ class PlaybackSourceResolver internal constructor(
 
     private suspend fun resolveFile(
         descriptor: PlaybackDescriptor,
-        owner: ResolutionOwnership
-    ): FileResolution =
+        owner: ResolutionOwnership,
+        nativePreload: Boolean
+    ): FileResolution? =
         when (descriptor) {
             is StoredLibraryFileDescriptor -> resolveLibrary(descriptor, owner)
             is PlayHistoryDescriptor -> resolveHistory(descriptor, owner)
-            is SeriesPlaybackDescriptor -> resolveSeries(descriptor, owner)
+            is SeriesPlaybackDescriptor -> resolveSeries(descriptor, owner, nativePreload)
             is ScreencastDescriptor -> {
                 if (descriptor.senderAddress.isBlank() ||
                     descriptor.port !in 1..65535 ||
@@ -209,23 +230,48 @@ class PlaybackSourceResolver internal constructor(
 
     private suspend fun resolveSeries(
         descriptor: SeriesPlaybackDescriptor,
-        owner: ResolutionOwnership
-    ): FileResolution {
-        val options = descriptor.entries[descriptor.selectedEpisode].files.filter { validSeriesFile(it) }
+        owner: ResolutionOwnership,
+        nativePreload: Boolean
+    ): FileResolution? {
+        val options = seriesVersions(descriptor)
         val selected = descriptor.selectedFile
         val file =
             if (selected != null) {
                 selected.takeIf { it in options } ?: fail(PlaybackPreparationFailure.FileMissing)
             } else {
                 if (options.isEmpty()) fail(PlaybackPreparationFailure.FileMissing)
-                options.filter { it.libraryId == descriptor.preferredLibraryId }.singleOrNull()
+                val earlier = descriptor.entries.take(descriptor.selectedEpisode)
+                options
+                    .asSequence()
+                    .filter { it.libraryId == descriptor.preferredLibraryId }
+                    .filterNot { candidate -> earlier.any { candidate in it.files } }
+                    .maxByOrNull { matchVersion(descriptor.preferredVersion, it.version) }
                     ?: fail(PlaybackPreparationFailure.VersionSelectionRequired(descriptor, options))
             }
-        val resolved = resolveLibrary(StoredLibraryFileDescriptor(file.libraryId, file.mediaType, file.file), owner)
+        val resolved =
+            resolveLibrary(StoredLibraryFileDescriptor(file.libraryId, file.mediaType, file.file), owner, nativePreload)
+                ?: return null
         // File/catalog replacement during transport preparation must not commit a stale queue choice.
         if (!validSeriesFile(file)) fail(PlaybackPreparationFailure.FileMissing)
         val normalized = descriptor.copy(preferredLibraryId = file.libraryId, selectedFile = file)
-        return FileResolution(resolved.file, normalized, normalized.queue(), resolved.metadataFile)
+        return FileResolution(resolved.file, normalized, normalized.queue(), resolved.metadataFile, options.size)
+    }
+
+    suspend fun seriesVersions(descriptor: SeriesPlaybackDescriptor): List<SeriesQueueFile> =
+        withContext(ioDispatcher) {
+            descriptor.entries[descriptor.selectedEpisode]
+                .files
+                .filter { validSeriesFile(it) }
+                .sortedWith(versionOrder)
+        }
+
+    private fun matchVersion(
+        preferred: SeriesVersionSpec?,
+        candidate: SeriesVersionSpec?
+    ): Int {
+        if (preferred == null || candidate == null || candidate.resolution != preferred.resolution) return 0
+        if (preferred.codec == null || candidate.codec != preferred.codec) return 1
+        return if (preferred.container != null && candidate.container == preferred.container) 3 else 2
     }
 
     private suspend fun validSeriesFile(file: SeriesQueueFile): Boolean {
@@ -241,19 +287,22 @@ class PlaybackSourceResolver internal constructor(
             asset.protocolReference == file.file.protocolReference &&
             library.id == file.libraryId &&
             library.mediaType == file.mediaType &&
-            catalogVersion(file.libraryId)?.contentGeneration == file.contentGeneration
+            catalogSource(file.libraryId)?.contentGeneration == file.contentGeneration
     }
 
     private suspend fun resolveLibrary(
         descriptor: StoredLibraryFileDescriptor,
-        owner: ResolutionOwnership
-    ): FileResolution {
+        owner: ResolutionOwnership,
+        nativePreload: Boolean = false
+    ): FileResolution? {
         if (descriptor.mediaType == MediaType.REMOTE_STORAGE) fail(PlaybackPreparationFailure.UnsupportedSource)
         val metadataSource = catalogVersion(descriptor.libraryId)
         val library = loadLibrary(descriptor.libraryId)?.copy() ?: fail(PlaybackPreparationFailure.LibraryMissing)
         if (library.id != descriptor.libraryId || library.mediaType != descriptor.mediaType) {
             fail(PlaybackPreparationFailure.FileMissing)
         }
+        val history = findHistory(descriptor.file.uniqueKey, library.id)
+        if (nativePreload && (history?.videoPosition ?: 0) > 0) return null
         val storage = owner.storage(library)
         val context = descriptor.queueContext
         val directory =
@@ -266,7 +315,7 @@ class PlaybackSourceResolver internal constructor(
             listedFile ?: storage.pathFile(descriptor.file.storagePath, false)?.let(owner::file)
                 ?: fail(PlaybackPreparationFailure.FileMissing)
         requireIdentity(file, descriptor.file)
-        file.playHistory = findHistory(file.uniqueKey(), library.id)?.copy()
+        file.playHistory = history?.copy()
         val references =
             if (context != null && listed != null) {
                 PlaybackReferenceFactory
@@ -437,7 +486,8 @@ class PlaybackSourceResolver internal constructor(
         val file: StorageFile,
         val descriptor: PlaybackDescriptor,
         val queue: List<PlaybackDescriptor>,
-        val metadataFile: PlaybackMetadataFile? = null
+        val metadataFile: PlaybackMetadataFile? = null,
+        val playableVersionCount: Int = 1
     )
 
     private class ResolutionFailure(
@@ -445,6 +495,12 @@ class PlaybackSourceResolver internal constructor(
     ) : Exception()
 
     private companion object {
+        val versionOrder =
+            FileNameComparator<SeriesQueueFile>(
+                { it.file.displayTitle ?: it.file.storagePath.substringAfterLast('/') },
+                { false }
+            ).thenBy { it.file.storagePath }.thenBy { it.file.uniqueKey }.thenBy { it.assetId }
+
         val isolatedMediaTypes = setOf(MediaType.SMB_SERVER, MediaType.FTP_SERVER)
         val credentialMediaTypes =
             isolatedMediaTypes +

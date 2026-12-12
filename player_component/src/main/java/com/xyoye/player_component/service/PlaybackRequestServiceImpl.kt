@@ -13,6 +13,7 @@ import com.xyoye.common_component.playback.handoff.PlaybackPreparationFailure
 import com.xyoye.common_component.playback.handoff.PlaybackRequestInput
 import com.xyoye.common_component.playback.handoff.PlaybackStateView
 import com.xyoye.common_component.playback.handoff.PlaybackSubmissionResult
+import com.xyoye.common_component.playback.handoff.SeriesPlaybackDescriptor
 import com.xyoye.common_component.services.PlaybackMetadataService
 import com.xyoye.common_component.services.PlaybackRequestService
 import com.xyoye.common_component.source.handoff.PlaybackResolutionResult
@@ -59,6 +60,7 @@ class PlaybackRequestServiceImpl internal constructor(
             cleanupDispatcher,
             onStateChanged = { if (activeRegistration === registration) state.value = it },
             isCurrentOwner = { activeRegistration === registration },
+            resolveNativeSeries = sharedResolver::resolveNativeSeries,
             onPlaybackStarted = { version, file ->
                 val metadata = ARouter.getInstance().navigation(PlaybackMetadataService::class.java)
                 if (metadata == null) {
@@ -76,6 +78,8 @@ class PlaybackRequestServiceImpl internal constructor(
     override suspend fun dispatch(command: PlaybackCommand): PlaybackOperationResult =
         activeSession.get()?.dispatch(command)
             ?: PlaybackOperationResult.Rejected(PlaybackPreparationFailure.SessionSnapshotMissing)
+
+    internal suspend fun seriesVersions(descriptor: SeriesPlaybackDescriptor) = sharedResolver.seriesVersions(descriptor)
 
     private companion object {
         val sharedStore by lazy { PlaybackHandoffStore() }

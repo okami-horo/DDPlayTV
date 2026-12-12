@@ -21,6 +21,22 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE)
 class SeriesPlaybackSessionTest {
+    @Test fun aStaleAlternativeInTheSnapshotDoesNotEnableVersionSelection() =
+        runTest {
+            val f = PlaybackSessionTestFixture(StandardTestDispatcher(testScheduler))
+            val original = series(f)
+            val first = original.entries.first()
+            val stale = first.files.single().copy(assetId = 99)
+            val descriptor = original.copy(entries = listOf(first.copy(files = first.files + stale)))
+            f.session.deliver(submit(f, descriptor))
+            assertFalse(
+                f.session.runtime!!
+                    .playback.source
+                    .canChooseCurrentVersion()
+            )
+            f.session.exit()
+        }
+
     @Test fun versionPromptPreservesPlaybackAndExternalPendingThenConfirmedChoiceChangesPreferredSource() =
         runTest {
             val f = PlaybackSessionTestFixture(StandardTestDispatcher(testScheduler))
@@ -53,7 +69,11 @@ class SeriesPlaybackSessionTest {
             assertEquals(id, next.requestId)
             assertEquals(old.version.sessionId, next.version.sessionId)
             assertEquals(pending, f.state().pending!!.requestId)
-            assertTrue(f.session.prepareNextNative(next.version))
+            // The next file in this fixture has a resume point. Controlled playback can restore it before advancing.
+            assertFalse(f.session.prepareNextNative(next.version))
+            assertNull(f.backend.queued)
+            assertTrue(f.session.selectQueueItem(2, next.version) is SessionRequestResult.Activated)
+            assertEquals(123L, f.backend.progress().positionMs)
             f.session.exit()
         }
 
@@ -110,12 +130,46 @@ class SeriesPlaybackSessionTest {
             val merged = original.entries[1].files.single()
             val descriptor = original.copy(entries = original.entries.take(2) + original.entries[2].copy(files = listOf(merged)))
             f.session.deliver(submit(f, descriptor))
-            f.session.selectQueueItem(2, f.session.runtime!!.version, merged)
+            val first = f.session.runtime!!
+            assertEquals(2, first.playback.source.getGroupSize())
+            assertTrue(f.session.selectQueueItem(1, first.version, merged) is SessionRequestResult.Activated)
             val active = f.session.runtime!!.playback
-            assertEquals(listOf(0, 2), active.resolved.queue.map { (it as SeriesPlaybackDescriptor).selectedEpisode })
+            assertEquals(listOf(0, 1), active.resolved.queue.map { (it as SeriesPlaybackDescriptor).selectedEpisode })
+            assertEquals("S2E1 / S2E2（合并集）", active.resolved.identity.displayTitle)
             assertEquals(1, active.queueIndex)
             assertEquals(2, active.source.getGroupSize())
             assertFalse(f.session.prepareNextNative(f.session.runtime!!.version))
+            f.session.exit()
+        }
+
+    @Test fun aCoveredEpisodeStaysInThePickerButIsSkippedBySequentialPlayback() =
+        runTest {
+            val f = PlaybackSessionTestFixture(StandardTestDispatcher(testScheduler))
+            val original = series(f)
+            val merged = original.entries[1].files.single()
+            val covered = original.entries[2]
+            val descriptor =
+                original.copy(
+                    entries = original.entries.take(2) + covered.copy(files = listOf(merged) + covered.files),
+                    selectedEpisode = 1,
+                    preferredLibraryId = merged.libraryId,
+                    selectedFile = merged
+                )
+            f.session.deliver(submit(f, descriptor))
+            val active = f.session.runtime!!
+            assertEquals(3, active.playback.source.getGroupSize())
+            assertNull(active.playback.source.nextSourceIndex())
+            assertFalse(f.session.prepareNextNative(active.version))
+            assertEquals(SessionRequestResult.Ignored, f.session.selectQueueItem(2, active.version, merged))
+            val separate = covered.files.single()
+            assertTrue(f.session.selectQueueItem(2, active.version, separate) is SessionRequestResult.Activated)
+            assertEquals(
+                separate,
+                (
+                    f.session.runtime!!
+                        .playback.resolved.descriptor as SeriesPlaybackDescriptor
+                ).selectedFile
+            )
             f.session.exit()
         }
 

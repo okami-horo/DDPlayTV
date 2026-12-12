@@ -84,7 +84,8 @@ internal class ActivePlaybackSession(
     private val cleanupDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val onStateChanged: (PlaybackStateView?) -> Unit = {},
     private val isCurrentOwner: () -> Boolean = { true },
-    private val onPlaybackStarted: (PlaybackSessionVersion, PlaybackMetadataFile) -> Unit = { _, _ -> }
+    private val onPlaybackStarted: (PlaybackSessionVersion, PlaybackMetadataFile) -> Unit = { _, _ -> },
+    private val resolveNativeSeries: suspend (SeriesPlaybackDescriptor) -> PlaybackResolutionResult? = resolve
 ) {
     private val commands = Mutex()
     private var attachedBackend: PlaybackSessionBackend? = backend
@@ -144,41 +145,36 @@ internal class ActivePlaybackSession(
                 val rejected = PlaybackOperationResult.Rejected(PlaybackPreparationFailure.RequestSuperseded)
                 val action = command.action
                 if (action is PlaybackAction.SelectQueueItem) {
-                    val index =
+                    val selection =
                         commands.withLock {
-                            if (closed || !isCurrentOwner() || attachedBackend == null || !reconcileCandidate(retired)) return@withLock -1
+                            if (closed || !isCurrentOwner() || attachedBackend == null || !reconcileCandidate(retired)) return@withLock null
                             val active = runtime
-                            if (active?.version != command.expected) return@withLock -1
-                            active.playback.resolved.queue.indexOfFirst {
-                                val key =
-                                    when (it) {
-                                        is StoredLibraryFileDescriptor -> it.file.uniqueKey
-                                        is PlayHistoryDescriptor -> it.expectedUniqueKey
-                                        is ScreencastDescriptor -> it.playUniqueKey
-                                        is SeriesPlaybackDescriptor ->
-                                            it.entries[it.selectedEpisode]
-                                                .files
-                                                .filter { file -> file.libraryId == it.preferredLibraryId }
-                                                .singleOrNull()
-                                                ?.file
-                                                ?.uniqueKey
-                                        else ->
-                                            if (it ==
-                                                active.playback.resolved.descriptor
-                                            ) {
-                                                active.playback.resolved.identity.uniqueKey
-                                            } else {
-                                                null
-                                            }
+                            if (active?.version != command.expected) return@withLock null
+                            active.playback.resolved.queue.withIndex().firstNotNullOfOrNull { (index, item) ->
+                                val file =
+                                    (item as? SeriesPlaybackDescriptor)?.let { series ->
+                                        series.entries[series.selectedEpisode].files.singleOrNull {
+                                            it.libraryId == series.preferredLibraryId && it.file.uniqueKey == action.uniqueKey
+                                        }
                                     }
-                                key == action.uniqueKey
+                                val key =
+                                    when (item) {
+                                        is StoredLibraryFileDescriptor -> item.file.uniqueKey
+                                        is PlayHistoryDescriptor -> item.expectedUniqueKey
+                                        is ScreencastDescriptor -> item.playUniqueKey
+                                        is SeriesPlaybackDescriptor -> file?.file?.uniqueKey
+                                    }
+                                if (key == action.uniqueKey) index to file else null
                             }
-                        }
-                    if (index < 0) return@withContext rejected
-                    return@withContext when (val result = selectQueueItem(index, command.expected)) {
+                        } ?: return@withContext rejected
+                    return@withContext when (val result = selectQueueItem(selection.first, command.expected, selection.second)) {
                         is SessionRequestResult.Activated -> PlaybackOperationResult.Success
                         is SessionRequestResult.Rejected -> PlaybackOperationResult.Rejected(result.failure)
-                        else -> PlaybackOperationResult.Rejected(PlaybackPreparationFailure.Unknown("BackendApplyFailed"))
+                        SessionRequestResult.Ignored -> PlaybackOperationResult.Success
+                        is SessionRequestResult.BackendFailed ->
+                            PlaybackOperationResult.Rejected(
+                                PlaybackPreparationFailure.Unknown("BackendApplyFailed")
+                            )
                     }
                 }
                 commands.withLock {
@@ -586,7 +582,10 @@ internal class ActivePlaybackSession(
                         ) {
                             return@withContext SessionRequestResult.Rejected(PlaybackPreparationFailure.InvalidDescriptor)
                         }
-                        targetDescriptor.copy(selectedFile = selectedFile)
+                        if ((active.playback.resolved.descriptor as? SeriesPlaybackDescriptor)?.selectedFile == selectedFile) {
+                            return@withContext SessionRequestResult.Ignored
+                        }
+                        targetDescriptor.copy(selectedFile = selectedFile, preferredVersion = selectedFile.version)
                     } else {
                         targetDescriptor
                     }
@@ -666,6 +665,20 @@ internal class ActivePlaybackSession(
             }
         }
 
+    suspend fun cancelNativePreload() =
+        withContext(NonCancellable + playbackDispatcher) {
+            val retired = mutableListOf<PreparedPlayback>()
+            try {
+                commands.withLock {
+                    nativePreparation?.cancel()
+                    nativePreparation = null
+                    if (!closed && attachedBackend != null) reconcileCandidate(retired)
+                }
+            } finally {
+                withContext(cleanupDispatcher) { retired.forEach(PreparedPlayback::release) }
+            }
+        }
+
     /** Resolves stable queue entries; neither the browser nor the coordinator constructs a Source. */
     suspend fun prepareNextNative(expected: PlaybackSessionVersion): Boolean =
         withContext(playbackDispatcher) {
@@ -679,7 +692,7 @@ internal class ActivePlaybackSession(
                         attempt != null ||
                         candidate != null ||
                         nativePreparation != null ||
-                        active.playback.queueIndex + 1 !in active.playback.resolved.queue.indices
+                        active.playback.source.automaticNextSourceIndex() == null
                     ) {
                         return@withLock null
                     }
@@ -689,10 +702,11 @@ internal class ActivePlaybackSession(
             var prepared: PreparedPlayback? = null
             var handedOver = false
             try {
-                val descriptor = active.playback.resolved.queue[active.playback.queueIndex + 1]
-                val result = resolve(descriptor)
+                val descriptor = active.playback.resolved.queue[checkNotNull(active.playback.source.automaticNextSourceIndex())]
+                val result = if (descriptor is SeriesPlaybackDescriptor) resolveNativeSeries(descriptor) else resolve(descriptor)
                 if (result !is PlaybackResolutionResult.Success) return@withContext false
                 prepared = prepareQueueItem(active.playback, result.playback)
+                if (descriptor is SeriesPlaybackDescriptor && prepared.positionMs > 0) return@withContext false
                 currentCoroutineContext().ensureActive()
                 handedOver = true
                 queueNative(expected, prepared)
@@ -730,8 +744,12 @@ internal class ActivePlaybackSession(
                 } else {
                     selected
                 }
-            val queue = if (selected is SeriesPlaybackDescriptor) resolved.queue else previous.resolved.queue
-            val queued = ResolvedPlayback(resolved.source, descriptor, resolved.identity, queue, resolved.metadataFile)
+            val queued =
+                if (selected is SeriesPlaybackDescriptor) {
+                    resolved
+                } else {
+                    ResolvedPlayback(resolved.source, descriptor, resolved.identity, previous.resolved.queue, resolved.metadataFile)
+                }
             return PreparedPlayback(queued, previous.launchOptions?.copy(mediaId = resolved.identity.mediaId, autoplay = true))
         } catch (failure: Throwable) {
             withContext(NonCancellable + cleanupDispatcher) { resolved.source.releasePlaybackResources() }
@@ -750,10 +768,11 @@ internal class ActivePlaybackSession(
         var transferred = false
         try {
             return withContext(playbackDispatcher) {
-                currentCoroutineContext().ensureActive()
+                val enqueueJob = currentCoroutineContext().job
                 withContext(NonCancellable) {
                     commands.withLock {
-                        if (closed ||
+                        if (!enqueueJob.isActive ||
+                            closed ||
                             attachedBackend == null ||
                             attempt != null ||
                             version != expected ||

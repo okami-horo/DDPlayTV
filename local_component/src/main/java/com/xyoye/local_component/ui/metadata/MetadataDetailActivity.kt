@@ -187,7 +187,8 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
     ) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == PLAYBACK_REQUEST) {
-            data?.getStringExtra(PlaybackNavigation.FAILURE_MESSAGE)?.let(::showPlaybackFailure)
+            val failure = data?.getStringExtra(PlaybackNavigation.FAILURE_MESSAGE)
+            if (failure != null) showPlaybackFailure(failure) else intent.removeExtra(MISSING_HISTORY_ID)
         }
     }
 
@@ -270,11 +271,10 @@ class MetadataDetailActivity : BaseActivity<MetadataLibraryViewModel, ActivityMe
                 }.groupBy({ it.first }, { it.second })
                 .mapValues { (_, known) -> EpisodeVersions(known, known.filter { it.assetId in playable }) }
         val history = projectMetadataHistory(state)
-        val historyHint = intent.getIntExtra("historyId", 0)
         val latest =
             history
                 .filter { it.kind == kind && it.tmdbId == tmdbId }
-                .maxWithOrNull(compareBy<MetadataHistory> { it.history.playTime }.thenBy { it.history.id == historyHint })
+                .detailResumeHistory(intent.getIntExtra("historyId", 0), intent.getIntExtra(MISSING_HISTORY_ID, 0))
         val seasonNumbers = links.map { it.seasonNumber }.distinct().sortedBy { if (it == 0) Int.MAX_VALUE else it }
         val playableSeasons =
             links

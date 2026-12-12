@@ -3,6 +3,7 @@ package com.xyoye.common_component.playback
 import com.alibaba.android.arouter.launcher.ARouter
 import com.xyoye.common_component.playback.handoff.PlaybackPreparationFailure
 import com.xyoye.common_component.playback.handoff.PlaybackRequestInput
+import com.xyoye.common_component.playback.handoff.PlaybackRequestRejected
 import com.xyoye.common_component.playback.handoff.PlaybackSubmissionResult
 import com.xyoye.common_component.services.PlaybackRequestService
 import kotlinx.coroutines.CancellationException
@@ -46,7 +47,10 @@ class PlaybackEntryRequests(
                     throw cancelled
                 } catch (failure: Exception) {
                     if (generation == expected) {
-                        results.trySend(PlaybackSubmissionResult.Rejected(PlaybackPreparationFailure.Unknown(failure.javaClass.simpleName)))
+                        val reason =
+                            (failure as? PlaybackRequestRejected)?.failure
+                                ?: PlaybackPreparationFailure.Unknown(failure.javaClass.simpleName)
+                        results.trySend(PlaybackSubmissionResult.Rejected(reason))
                     }
                 } finally {
                     if (generation == expected) onLoading(false)

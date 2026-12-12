@@ -1,5 +1,7 @@
 package com.xyoye.common_component.metadata
 
+import com.xyoye.common_component.playback.handoff.SeriesVersionSpec
+
 data class ParsedMediaName(
     val title: String,
     val year: Int?,
@@ -21,6 +23,36 @@ object MediaNameParser {
         Regex(
             "(?i)\\b(?:2160p|1080[pi]|720p|480p|4k|x26[45]|h[ .]?26[45]|hevc|avc|av1|webrip|web[ .-]?dl|bluray|bdrip|aac|dts|flac|10bit|8bit)\\b"
         )
+    private val resolutionTag = Regex("\\b(?:[1-9]\\d{2,3}[pi]|4k|8k)\\b")
+    private val codecTag = Regex("\\b(?:[hx][ .-]?26[45]|hevc|avc|av1|vp9)\\b")
+
+    internal fun versionSpec(fileName: String): SeriesVersionSpec? {
+        val name = fileName.lowercase().replace('_', ' ')
+        val resolution =
+            resolutionTag
+                .findAll(name)
+                .map {
+                    when (val value = it.value) {
+                        "4k" -> "2160p"
+                        "8k" -> "4320p"
+                        else -> value
+                    }
+                }.distinct()
+                .singleOrNull() ?: return null
+        val codec =
+            codecTag
+                .findAll(name)
+                .map {
+                    when (val value = it.value) {
+                        "hevc" -> "h265"
+                        "avc" -> "h264"
+                        "av1", "vp9" -> value
+                        else -> "h${value.takeLast(3)}"
+                    }
+                }.distinct()
+                .singleOrNull()
+        return SeriesVersionSpec(resolution, codec, name.substringAfterLast('.', "").takeIf { it.isNotBlank() })
+    }
 
     fun parse(
         fileName: String,

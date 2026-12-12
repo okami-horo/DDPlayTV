@@ -31,24 +31,53 @@ class StorageVideoSource(
     ) {
     private val released = AtomicBoolean(false)
     private val sourceTitles = videoSources.map { getFileName(it.fileName()) }
-    private var queueMetadata: Pair<Int, List<String>>? = null
+    private var queueMetadata: QueueMetadata? = null
+
+    private data class QueueMetadata(
+        val index: Int,
+        val titles: List<String>,
+        val previousIndex: Int?,
+        val nextIndex: Int?,
+        val directory: Boolean,
+        val hasCurrentVersions: Boolean
+    )
 
     /** Read-only controller projection; the active session owns queue selection and acquisition. */
     fun setQueueMetadata(
         index: Int,
-        titles: List<String>
+        titles: List<String>,
+        previousIndex: Int?,
+        nextIndex: Int?,
+        directory: Boolean,
+        hasCurrentVersions: Boolean
     ) {
         require(index in titles.indices)
-        queueMetadata = index to titles.toList()
+        queueMetadata = QueueMetadata(index, titles.toList(), previousIndex, nextIndex, directory, hasCurrentVersions)
     }
 
-    override fun getGroupIndex(): Int = queueMetadata?.first ?: super.getGroupIndex()
+    override fun getGroupIndex(): Int = queueMetadata?.index ?: super.getGroupIndex()
 
-    override fun getGroupSize(): Int = queueMetadata?.second?.size ?: super.getGroupSize()
+    override fun getGroupSize(): Int = queueMetadata?.titles?.size ?: super.getGroupSize()
 
-    override fun hasNextSource(): Boolean = getGroupIndex() + 1 < getGroupSize()
+    override fun nextSourceIndex(): Int? {
+        val metadata = queueMetadata ?: return super.nextSourceIndex()
+        return metadata.nextIndex
+    }
 
-    override fun hasPreviousSource(): Boolean = getGroupIndex() > 0
+    override fun previousSourceIndex(): Int? {
+        val metadata = queueMetadata ?: return super.previousSourceIndex()
+        return metadata.previousIndex
+    }
+
+    override fun hasNextSource(): Boolean = nextSourceIndex() != null
+
+    override fun hasPreviousSource(): Boolean = previousSourceIndex() != null
+
+    override fun automaticNextSourceIndex(): Int? = if (isDirectoryQueue()) null else nextSourceIndex()
+
+    override fun canChooseCurrentVersion(): Boolean = queueMetadata?.hasCurrentVersions == true
+
+    override fun isDirectoryQueue(): Boolean = queueMetadata?.directory == true
 
     /** Call after backend detachment; this Source is the sole lease owner. */
     fun releasePlaybackResources() {
@@ -82,7 +111,7 @@ class StorageVideoSource(
     }
 
     override fun indexTitle(index: Int): String {
-        queueMetadata?.let { return it.second[index] }
+        queueMetadata?.let { return it.titles[index] }
         return sourceTitles[index]
     }
 

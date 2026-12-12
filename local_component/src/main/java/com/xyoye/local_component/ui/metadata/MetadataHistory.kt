@@ -1,9 +1,32 @@
 package com.xyoye.local_component.ui.metadata
 
+import android.content.Context
+import com.alibaba.android.arouter.launcher.ARouter
+import com.xyoye.common_component.config.RouteTable
+import com.xyoye.common_component.playback.handoff.PlaybackPreparationFailure
 import com.xyoye.data_component.entity.MediaAsset
 import com.xyoye.data_component.entity.MediaBindingEpisode
 import com.xyoye.data_component.entity.MetadataWork
 import com.xyoye.data_component.entity.PlayHistoryEntity
+
+internal const val MISSING_HISTORY_ID = "missingHistoryId"
+
+internal fun PlaybackPreparationFailure.MissingHistoryVersion.openSeriesDetail(context: Context) {
+    ARouter
+        .getInstance()
+        .build(RouteTable.Local.MetadataDetail)
+        .withString("kind", "tv")
+        .withLong("tmdbId", seriesId)
+        .withInt(MISSING_HISTORY_ID, historyId)
+        .navigation(context)
+}
+
+internal fun List<MetadataHistory>.detailResumeHistory(
+    historyHint: Int,
+    missingHistoryId: Int
+): MetadataHistory? =
+    firstOrNull { missingHistoryId > 0 && it.history.id == missingHistoryId }
+        ?: maxWithOrNull(compareBy<MetadataHistory> { it.history.playTime }.thenBy { it.history.id == historyHint })
 
 /** Display/navigation projection only; progress always belongs to the original history. */
 data class MetadataHistory(

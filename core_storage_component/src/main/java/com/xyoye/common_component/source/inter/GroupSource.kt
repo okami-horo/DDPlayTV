@@ -15,5 +15,15 @@ interface GroupSource {
 
     fun hasPreviousSource(): Boolean
 
+    fun nextSourceIndex(): Int? = (getGroupIndex() + 1).takeIf { it in 0 until getGroupSize() }
+
+    fun previousSourceIndex(): Int? = (getGroupIndex() - 1).takeIf { it in 0 until getGroupSize() }
+
+    fun automaticNextSourceIndex(): Int? = nextSourceIndex()
+
+    fun canChooseCurrentVersion(): Boolean = false
+
+    fun isDirectoryQueue(): Boolean = false
+
     fun indexTitle(index: Int): String
 }

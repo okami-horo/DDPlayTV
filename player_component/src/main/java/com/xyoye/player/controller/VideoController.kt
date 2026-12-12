@@ -50,6 +50,7 @@ class VideoController(
             context,
             { addControlComponent(it) },
             onSettingHidden = { onSettingHidden() },
+            onAutoPlayNextChanged = { onAutoPlayNextChanged?.invoke() },
             onSettingShown = {
                 settingCallerId = findFocus()?.id ?: View.NO_ID
                 stopFadeOut()
@@ -85,6 +86,7 @@ class VideoController(
 
     private var switchVideoSourceBlock: ((Int) -> Unit)? = null
     private var autoPlayNextBlock: ((Int) -> Unit)? = null
+    internal var onAutoPlayNextChanged: (() -> Unit)? = null
     private var trackAddedBlock: ((VideoTrackBean) -> Unit)? = null
     private var playbackProgressBlock: (() -> Unit)? = null
 
@@ -126,9 +128,8 @@ class VideoController(
             considerSetVideoSpeed()
         } else if (playState == PlayState.STATE_COMPLETED) {
             if (PlayerInitializer.Player.isAutoPlayNext) {
-                val videoSource = mControlWrapper.getVideoSource()
-                if (videoSource.hasNextSource()) {
-                    val nextIndex = videoSource.getGroupIndex() + 1
+                val nextIndex = mControlWrapper.getVideoSource().automaticNextSourceIndex()
+                if (nextIndex != null) {
                     autoPlayNextBlock?.invoke(nextIndex) ?: switchVideoSourceBlock?.invoke(nextIndex)
                     return
                 }
@@ -243,6 +244,8 @@ class VideoController(
         autoPlayNextBlock = block
     }
 
+    internal fun refreshSourceActions() = playerBotView.updateSourceAction()
+
     fun observerPlaybackProgress(block: () -> Unit) {
         playbackProgressBlock = block
     }
@@ -309,17 +312,17 @@ class VideoController(
                 mControlWrapper.showSettingView(SettingViewType.SWITCH_VIDEO_SOURCE)
             }
             PlayerAction.NextSource -> {
-                val videoSource = mControlWrapper.getVideoSource()
-                if (videoSource.hasNextSource()) {
-                    switchVideoSourceBlock?.invoke(videoSource.getGroupIndex() + 1)
+                val index = mControlWrapper.getVideoSource().nextSourceIndex()
+                if (index != null) {
+                    switchVideoSourceBlock?.invoke(index)
                 } else {
                     showController(true)
                 }
             }
             PlayerAction.PreviousSource -> {
-                val videoSource = mControlWrapper.getVideoSource()
-                if (videoSource.hasPreviousSource()) {
-                    switchVideoSourceBlock?.invoke(videoSource.getGroupIndex() - 1)
+                val index = mControlWrapper.getVideoSource().previousSourceIndex()
+                if (index != null) {
+                    switchVideoSourceBlock?.invoke(index)
                 } else {
                     showController(true)
                 }

@@ -20,7 +20,8 @@ class SettingController(
     private val addView: (InterSettingView) -> Unit,
     private val onSettingHidden: (() -> Unit)? = null,
     private val onSettingShown: (() -> Unit)? = null,
-    private val onSettingViewChanged: ((SettingViewType?) -> Unit)? = null
+    private val onSettingViewChanged: ((SettingViewType?) -> Unit)? = null,
+    private val onAutoPlayNextChanged: () -> Unit = {}
 ) : InterSettingController {
     private lateinit var playerSettingView: PlayerSettingView
     private lateinit var switchVideoSourceView: SwitchVideoSourceView
@@ -137,7 +138,7 @@ class SettingController(
         when (type) {
             SettingViewType.PLAYER_SETTING -> {
                 if (this::playerSettingView.isInitialized.not()) {
-                    playerSettingView = PlayerSettingView(context)
+                    playerSettingView = PlayerSettingView(context, onAutoPlayNextChanged = onAutoPlayNextChanged)
                     addView.invoke(playerSettingView)
                 }
                 return playerSettingView

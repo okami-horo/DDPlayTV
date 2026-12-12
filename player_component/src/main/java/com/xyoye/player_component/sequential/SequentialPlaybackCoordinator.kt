@@ -25,9 +25,19 @@ internal class SequentialPlaybackCoordinator(
         considerQueueNextSource()
     }
 
+    fun onAutoPlayNextChanged() {
+        if (isAutoPlayNextEnabled()) {
+            considerQueueNextSource()
+        } else {
+            requestedVersion = null
+            val session = sessionProvider() ?: return
+            scope.launch { session.cancelNativePreload() }
+        }
+    }
+
     fun onPlaybackCompletionRequested(targetIndex: Int) {
         val active = sessionProvider()?.runtime ?: return
-        if (isAutoPlayNextEnabled() && active.playback.queueIndex + 1 in active.playback.resolved.queue.indices) switchTo(targetIndex)
+        if (isAutoPlayNextEnabled() && active.playback.source.automaticNextSourceIndex() == targetIndex) switchTo(targetIndex)
     }
 
     fun invalidateActiveSession() {
@@ -41,12 +51,14 @@ internal class SequentialPlaybackCoordinator(
         if (!isPlaybackStable ||
             !supportsSeamlessPlayback() ||
             !isAutoPlayNextEnabled() ||
-            active.playback.queueIndex + 1 !in active.playback.resolved.queue.indices ||
+            active.playback.source.automaticNextSourceIndex() == null ||
             requestedVersion == active.version
         ) {
             return
         }
         requestedVersion = active.version
-        scope.launch { session.prepareNextNative(active.version) }
+        scope.launch {
+            if (isAutoPlayNextEnabled()) session.prepareNextNative(active.version)
+        }
     }
 }

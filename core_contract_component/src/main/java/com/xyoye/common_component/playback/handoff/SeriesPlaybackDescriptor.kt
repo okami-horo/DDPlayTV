@@ -8,7 +8,8 @@ data class SeriesPlaybackDescriptor(
     val entries: List<SeriesQueueEntry>,
     val selectedEpisode: Int,
     val preferredLibraryId: Int,
-    val selectedFile: SeriesQueueFile? = null
+    val selectedFile: SeriesQueueFile? = null,
+    val preferredVersion: SeriesVersionSpec? = null
 ) : PlaybackDescriptor() {
     init {
         require(entries.isNotEmpty() && selectedEpisode in entries.indices)
@@ -17,32 +18,34 @@ data class SeriesPlaybackDescriptor(
         require(selectedFile == null || selectedFile in entries[selectedEpisode].files)
     }
 
-    /** Versions stay inside an episode; a merged physical file occupies one playback position. */
+    /** Collapse episodes with only a shared file, while keeping independent versions selectable. */
     fun queue(): List<SeriesPlaybackDescriptor> {
-        val selected = selectedFile
-        val planned =
-            entries.map { entry ->
-                selected?.takeIf { it in entry.files }
-                    ?: entry.files.filter { it.libraryId == preferredLibraryId }.singleOrNull()
-            }
-        val retained = mutableSetOf<Long>()
+        val activeFile = selectedFile ?: entries[selectedEpisode].files.singleOrNull()
+        val represented = mutableSetOf<Long>()
         return entries.indices.mapNotNull { index ->
-            val file = planned[index]
-            if (file != null) {
-                if (file == selected && index != selectedEpisode || !retained.add(file.assetId)) return@mapNotNull null
+            val soleFile = entries[index].files.singleOrNull()
+            if (index != selectedEpisode &&
+                soleFile != null &&
+                (soleFile == activeFile || !represented.add(soleFile.assetId))
+            ) {
+                return@mapNotNull null
             }
-            copy(selectedEpisode = index, selectedFile = selected.takeIf { index == selectedEpisode })
+            copy(selectedEpisode = index, selectedFile = selectedFile.takeIf { index == selectedEpisode })
         }
     }
 
-    fun displayTitle(): String {
-        val file =
-            selectedFile ?: entries[selectedEpisode].files.filter { it.libraryId == preferredLibraryId }.singleOrNull()
-                ?: return entries[selectedEpisode].title
+    fun displayTitle(file: SeriesQueueFile? = selectedFile ?: entries[selectedEpisode].files.singleOrNull()): String {
+        if (file == null) return entries[selectedEpisode].title
         val covered = entries.filter { file in it.files }
         return if (covered.size == 1) covered.single().title else covered.joinToString(" / ") { it.title } + "（合并集）"
     }
 }
+
+data class SeriesVersionSpec(
+    val resolution: String,
+    val codec: String? = null,
+    val container: String? = null
+)
 
 data class SeriesQueueEntry(
     val seasonNumber: Int,
@@ -65,7 +68,8 @@ data class SeriesQueueFile(
     val contentGeneration: Long,
     val mediaType: MediaType,
     val file: PlaybackFileReference,
-    val sourceName: String
+    val sourceName: String,
+    val version: SeriesVersionSpec? = null
 ) {
     override fun toString(): String = "SeriesQueueFile"
 }

@@ -84,20 +84,18 @@ class PlayerBottomView(
         viewBinding.ivNextSource.setOnClickListener {
             if (!controlsInputEnabled) return@setOnClickListener
             if (!it.isEnabled) return@setOnClickListener
-            val videoSource = mControlWrapper.getVideoSource()
-            if (videoSource.hasNextSource()) {
+            mControlWrapper.getVideoSource().nextSourceIndex()?.let { index ->
                 actionHandler?.invoke(PlayerAction.NextSource)
-                    ?: switchVideoSourceBlock?.invoke(videoSource.getGroupIndex() + 1)
+                    ?: switchVideoSourceBlock?.invoke(index)
             }
         }
 
         viewBinding.ivPreviousSource.setOnClickListener {
             if (!controlsInputEnabled) return@setOnClickListener
             if (!it.isEnabled) return@setOnClickListener
-            val videoSource = mControlWrapper.getVideoSource()
-            if (videoSource.hasPreviousSource()) {
+            mControlWrapper.getVideoSource().previousSourceIndex()?.let { index ->
                 actionHandler?.invoke(PlayerAction.PreviousSource)
-                    ?: switchVideoSourceBlock?.invoke(videoSource.getGroupIndex() - 1)
+                    ?: switchVideoSourceBlock?.invoke(index)
             }
         }
 
@@ -333,23 +331,27 @@ class PlayerBottomView(
         switchVideoSourceBlock = block
     }
 
-    private fun updateSourceAction() {
+    internal fun updateSourceAction() {
         val videoSource = mControlWrapper.getVideoSource()
         val grouped = videoSource.getGroupSize() > 1
+        val hasList = grouped || videoSource.canChooseCurrentVersion()
         val focused = findFocus()
         viewBinding.ivNextSource.isVisible = grouped
         viewBinding.ivPreviousSource.isVisible = grouped
-        viewBinding.videoListIv.isVisible = grouped
-        viewBinding.videoListContainer.isVisible = grouped
-        viewBinding.episodeDivider.isVisible = grouped
-        viewBinding.singleVideoHint.isVisible = !grouped
+        viewBinding.videoListIv.isVisible = hasList
+        viewBinding.videoListContainer.isVisible = hasList
+        viewBinding.episodeDivider.isVisible = hasList
+        viewBinding.singleVideoHint.isVisible = !hasList
+        val listLabel = if (videoSource.isDirectoryQueue()) "文件列表" else "选集"
+        viewBinding.videoListIv.contentDescription = listLabel
+        viewBinding.videoListLabel.text = listLabel
         viewBinding.ivNextSource.isEnabled = grouped && videoSource.hasNextSource()
         viewBinding.ivPreviousSource.isEnabled = grouped && videoSource.hasPreviousSource()
         viewBinding.ivNextSource.alpha = if (viewBinding.ivNextSource.isEnabled) 1f else 0.3f
         viewBinding.ivPreviousSource.alpha = if (viewBinding.ivPreviousSource.isEnabled) 1f else 0.3f
         updateControlsInteractiveState(controlsInputEnabled)
         if (focused != null && (!focused.isShown || !focused.isEnabled)) {
-            if (grouped) viewBinding.videoListIv.requestDefaultFocus() else viewBinding.playIv.requestDefaultFocus()
+            if (hasList) viewBinding.videoListIv.requestDefaultFocus() else viewBinding.playIv.requestDefaultFocus()
         }
     }
 

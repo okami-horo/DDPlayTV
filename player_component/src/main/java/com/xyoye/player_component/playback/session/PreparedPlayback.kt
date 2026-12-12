@@ -36,6 +36,17 @@ internal class PreparedPlayback(
 
     init {
         if (queueIndex >= 0) {
+            val series = resolved.descriptor as? SeriesPlaybackDescriptor
+            val covered =
+                series
+                    ?.selectedFile
+                    ?.let { active ->
+                        resolved.queue.indices
+                            .filter { index ->
+                                val item = resolved.queue[index] as SeriesPlaybackDescriptor
+                                active in item.entries[item.selectedEpisode].files
+                            }.toSet()
+                    }.orEmpty()
             source.setQueueMetadata(
                 queueIndex,
                 resolved.queue.mapIndexed { index, item ->
@@ -49,7 +60,11 @@ internal class PreparedPlayback(
                             is SeriesPlaybackDescriptor -> item.displayTitle()
                         }
                     }
-                }
+                },
+                previousIndex = (queueIndex - 1 downTo 0).firstOrNull { it !in covered },
+                nextIndex = (queueIndex + 1 until resolved.queue.size).firstOrNull { it !in covered },
+                directory = (resolved.descriptor as? StoredLibraryFileDescriptor)?.queueContext != null,
+                hasCurrentVersions = resolved.playableVersionCount > 1
             )
         }
     }

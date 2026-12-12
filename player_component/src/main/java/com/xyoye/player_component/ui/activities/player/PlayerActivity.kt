@@ -161,7 +161,7 @@ class PlayerActivity :
                 val position = progress.positionMs.coerceAtLeast(0)
                 preparingProgress = progress.copy(positionMs = position)
                 pendingResume.prepare(source, position)
-                updatePlayer(source)
+                updatePlayer(playback)
                 bindNativeQueue(playback, version)
                 afterInitPlayer(version)
             }
@@ -258,7 +258,8 @@ class PlayerActivity :
                 boundPlaybackVersion = version
                 danmuViewModel.activateSource(version)
                 danDanPlayer.setVideoSource(playback.source)
-                videoController.setVideoTitle(playback.source.getVideoTitle())
+                videoController.refreshSourceActions()
+                videoController.setVideoTitle(playback.resolved.identity.displayTitle)
                 restoreSourceScopedState(playback.source, version)
                 bindNativeQueue(playback, version)
                 pendingResume.prepare(playback.source, playback.positionMs)
@@ -500,20 +501,30 @@ class PlayerActivity :
 
     private fun showVersionDialog(choice: QueueVersionChoice) {
         shownVersionChoice = choice
+        val options = choice.failure.options
+        val descriptor = choice.failure.descriptor
+        val labels = versionFileLabels(options)
         val dialog =
             BottomActionDialog(
                 this,
-                choice.failure.options.mapIndexed { index, file ->
+                options.map { file ->
+                    val description =
+                        buildList {
+                            add(labels.getValue(file))
+                            if (descriptor.entries.count { file in it.files } > 1) add(descriptor.displayTitle(file))
+                            choice.positions[file.assetId]?.let {
+                                add("上次播放至 ${android.text.format.DateUtils.formatElapsedTime(it / 1000)}")
+                            }
+                        }.joinToString(" · ")
                     SheetActionBean(
-                        index,
-                        file.sourceName,
-                        describe =
-                            file.file.displayTitle ?: file.file.storagePath.substringAfterLast('/')
+                        file.assetId,
+                        if (file == choice.currentFile) "${file.sourceName} · 当前播放" else file.sourceName,
+                        describe = description
                     )
                 },
-                "选择本集版本 · ${choice.failure.descriptor.displayTitle()}"
+                "选择本集版本 · ${descriptor.entries[descriptor.selectedEpisode].title}"
             ) { action ->
-                viewModel.chooseQueueVersion(choice, choice.failure.options[action.actionId as Int])
+                viewModel.chooseQueueVersion(choice, options.first { it.assetId == action.actionId })
                 true
             }
         versionDialog = dialog
@@ -636,15 +647,17 @@ class PlayerActivity :
                 viewModel.storeTrackAdded(source, it)
             }
             observerPlaybackProgress { sequentialPlaybackCoordinator.onPlaybackProgress() }
+            onAutoPlayNextChanged = sequentialPlaybackCoordinator::onAutoPlayNextChanged
             observerAutoPlayNext { nextIndex ->
                 sequentialPlaybackCoordinator.onPlaybackCompletionRequested(nextIndex)
             }
         }
     }
 
-    private fun updatePlayer(source: BaseVideoSource) {
+    private fun updatePlayer(playback: PreparedPlayback) {
+        val source = playback.source
         videoController.apply {
-            setVideoTitle(source.getVideoTitle())
+            setVideoTitle(playback.resolved.identity.displayTitle)
             setLastPlaySpeed(PlayerConfig.getNewVideoSpeed())
         }
 

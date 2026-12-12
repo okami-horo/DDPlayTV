@@ -19,16 +19,20 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import coil.dispose
 import com.rubensousa.dpadrecyclerview.DpadRecyclerView
+import com.xyoye.common_component.adapter.BaseAdapter
 import com.xyoye.common_component.config.PlayerConfig
 import com.xyoye.common_component.database.DatabaseProvider
 import com.xyoye.common_component.database.repository.MediaLibraryRepository
 import com.xyoye.common_component.extension.toMd5String
 import com.xyoye.common_component.metadata.MetadataCoordinator
+import com.xyoye.common_component.storage.file.StorageFile
 import com.xyoye.common_component.utils.ActivityHelper
 import com.xyoye.data_component.entity.*
 import com.xyoye.data_component.enums.MediaType
 import com.xyoye.data_component.enums.PlayerType
 import com.xyoye.local_component.R
+import com.xyoye.local_component.ui.activities.play_history.PlayHistoryActivity
+import com.xyoye.local_component.ui.activities.play_history.PlayHistoryViewModel
 import com.xyoye.local_component.ui.metadata.CinemaFragment
 import com.xyoye.local_component.ui.metadata.MetadataCardAdapter
 import com.xyoye.local_component.ui.metadata.MetadataDetailActivity
@@ -36,6 +40,8 @@ import com.xyoye.local_component.ui.metadata.MetadataEpisodeAdapter
 import com.xyoye.local_component.ui.metadata.MetadataLibraryViewModel
 import com.xyoye.player.DanDanVideoPlayer
 import com.xyoye.player_component.ui.activities.player.PlayerActivity
+import com.xyoye.storage_component.ui.activities.storage_file.StorageFileActivity
+import com.xyoye.storage_component.ui.fragment.storage_file.StorageFileFragment
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -539,6 +545,37 @@ class WatchHistoryInstrumentedTest {
         }
     }
 
+    @Test fun missingHistoryOffersTheClickedEpisodeEvenWhenAnotherEpisodeIsNewer() {
+        val missing = assets.getValue(1 to 3)
+        val replacement =
+            runBlocking {
+                dao.putAsset(missing.copy(available = false))
+                addHistory(assets.getValue(1 to 7), 5200, now)
+                addEpisode(1, 3, alternate.id)
+            }
+        val clicked = runBlocking { checkNotNull(db.getPlayHistoryDao().getPlayHistory(missing.uniqueKey, missing.libraryId)) }
+        ActivityScenario.launch(PlayHistoryActivity::class.java).use { scenario ->
+            scenario.onActivity { ViewModelProvider(it)[PlayHistoryViewModel::class.java].openHistory(clicked) }
+            await("Missing episode 3 stays selected instead of the more recent episode 7") {
+                val page = ActivityHelper.instance.getTopActivity() as? MetadataDetailActivity ?: return@await false
+                page.hasWindowFocus() &&
+                    page.currentFocus?.id == R.id.resume &&
+                    page.findViewById<TextView>(R.id.resume).text == "选择可用版本" &&
+                    selectedKey(page) == "episode:1:3"
+            }
+            send(KeyEvent.KEYCODE_DPAD_CENTER)
+            await("Only the alternative for episode 3 is offered") {
+                instrumentation.uiAutomation.rootInActiveWindow
+                    ?.findAccessibilityNodeInfosByText(replacement.fileName)
+                    ?.isNotEmpty() ==
+                    true
+            }
+            send(KeyEvent.KEYCODE_BACK)
+            send(KeyEvent.KEYCODE_BACK)
+            await("Back returns to history") { ActivityHelper.instance.getTopActivity() is PlayHistoryActivity }
+        }
+    }
+
     @Test fun media3CanResumeTheAvailableVersionAtItsOwnPosition() = alternateResume(PlayerType.TYPE_EXO_PLAYER)
 
     @Test fun mpvCanResumeTheAvailableVersionAtItsOwnPosition() = alternateResume(PlayerType.TYPE_MPV_PLAYER)
@@ -859,29 +896,224 @@ class WatchHistoryInstrumentedTest {
             }
         }
 
+    @Test fun media3AutoNextSettingRemovesAndRestoresTheQueuedEpisode() =
+        withQueueSettings(PlayerType.TYPE_EXO_PLAYER, true) {
+            detail { _, page ->
+                send(KeyEvent.KEYCODE_DPAD_CENTER)
+                val anchor = assets.getValue(1 to 3)
+                checkPlaying(anchor, 8400)
+
+                fun mediaCount(): Int {
+                    val player = playerView()
+                    val exo =
+                        player.javaClass.methods
+                            .single { it.name.startsWith("exoPlayerOrNull") }
+                            .invoke(player)!!
+                    return Class.forName("androidx.media3.common.Player").getMethod("getMediaItemCount").invoke(exo) as Int
+                }
+                await("Media3 has preloaded episode 4") { mediaCount() == 2 }
+                send(KeyEvent.KEYCODE_MENU)
+                await("Settings have focus") {
+                    (ActivityHelper.instance.getTopActivity() as PlayerActivity)
+                        .findViewById<View>(com.xyoye.player_component.R.id.setting_rv)
+                        ?.hasFocus() == true
+                }
+                repeat(12) { send(KeyEvent.KEYCODE_DPAD_DOWN) }
+                instrumentation.runOnMainSync {
+                    val focused = (ActivityHelper.instance.getTopActivity() as PlayerActivity).currentFocus!!
+                    assertEquals("顺序播放", focused.findViewById<TextView>(com.xyoye.player_component.R.id.tv_setting).text)
+                }
+                for (enabled in listOf(false, true, false)) {
+                    send(KeyEvent.KEYCODE_DPAD_CENTER)
+                    await("Setting changes the native queue immediately") {
+                        PlayerConfig.isAutoPlayNext() == enabled && mediaCount() == (if (enabled) 2 else 1)
+                    }
+                }
+                send(KeyEvent.KEYCODE_BACK)
+                checkPlaying(anchor, 8400)
+                backTo(page)
+                assertFalse(PlayerConfig.isAutoPlayNext())
+            }
+        }
+
     @Test fun media3AutomaticallyCrossesTheSeasonBoundary() = automaticQueue(PlayerType.TYPE_EXO_PLAYER)
 
     @Test fun mpvAutomaticallyCrossesTheSeasonBoundary() = automaticQueue(PlayerType.TYPE_MPV_PLAYER)
 
+    @Test fun fileBrowserStartsTheClickedVersionInTheEpisodeQueue() =
+        withQueueSettings(PlayerType.TYPE_EXO_PLAYER, false) {
+            val selected =
+                runBlocking {
+                    addEpisode(1, 3, suffix = "-1080p").also { dao.clearEpisodes(it.assetId) }
+                }
+            val intent = Intent(context, StorageFileActivity::class.java).putExtra("storageLibrary", library)
+            ActivityScenario.launch<StorageFileActivity>(intent).use { scenario ->
+                lateinit var browser: StorageFileActivity
+                scenario.onActivity { browser = it }
+
+                fun select(path: String) {
+                    await("File browser can select $path") {
+                        val fragment =
+                            browser.supportFragmentManager.fragments
+                                .filterIsInstance<StorageFileFragment>()
+                                .lastOrNull { !it.isHidden }
+                        val rows =
+                            fragment?.view?.findViewById<DpadRecyclerView>(com.xyoye.storage_component.R.id.storage_file_rv)
+                                ?: return@await false
+                        val adapter = rows.adapter as? BaseAdapter ?: return@await false
+                        val index = adapter.items.indexOfFirst { (it as? StorageFile)?.filePath() == path }
+                        if (index < 0 || !browser.hasWindowFocus()) return@await false
+                        rows.setSelectedPosition(index)
+                        rows.requestFocus()
+                    }
+                    send(KeyEvent.KEYCODE_DPAD_CENTER)
+                }
+
+                select(directory.path)
+                select(selected.storagePath)
+                checkPlaying(selected, 0, 13)
+                instrumentation.runOnMainSync {
+                    val source = playerView().getVideoSource()
+                    assertTrue(source.isDirectoryQueue())
+                    assertNull(source.automaticNextSourceIndex())
+                    assertEquals(selected.fileName, source.indexTitle(source.getGroupIndex()))
+                }
+                exitPlayer()
+                await("Unidentified playback returns to its file browser") { browser.hasWindowFocus() }
+
+                runBlocking { dao.putBindingEpisodes(listOf(MediaBindingEpisode(selected.assetId, 1, 3, 0))) }
+                select(selected.storagePath)
+                checkPlaying(selected, 0)
+                instrumentation.runOnMainSync {
+                    val source = playerView().getVideoSource()
+                    assertFalse(source.isDirectoryQueue())
+                    assertEquals(2, source.getGroupIndex())
+                    assertEquals("第 1 季 · 第 3 集 · 舞台落幕之后", source.indexTitle(2))
+                }
+                exitPlayer()
+                await("Episode playback returns to its file browser") { browser.hasWindowFocus() }
+            }
+        }
+
+    @Test fun oneEpisodeCanSwitchVersionsWithDpadAndKeepEachFilesResumePosition() =
+        withQueueSettings(PlayerType.TYPE_EXO_PLAYER, false) {
+            val original = assets.getValue(1 to 3)
+            val replacement =
+                runBlocking {
+                    assets.values.filter { it != original }.forEach { dao.clearEpisodes(it.assetId) }
+                    val alternate = addEpisode(1, 3, suffix = "-alternate")
+                    addHistory(alternate, 2800, now - 30000)
+                    val episode = dao.episodes(workId, 1).single { it.episodeNumber == 3 }
+                    dao.putEpisodes(listOf(episode.copy(title = "这一集很长的标题".repeat(20))))
+                    alternate
+                }
+            detail { _, page ->
+                send(KeyEvent.KEYCODE_DPAD_CENTER)
+                checkPlaying(original, 8400, 1)
+                openPlayerQueue()
+                instrumentation.runOnMainSync {
+                    val page = ActivityHelper.instance.getTopActivity() as PlayerActivity
+                    val hint = page.findViewById<TextView>(com.xyoye.player_component.R.id.source_current)
+                    assertTrue("Current row keeps a separate version action", hint.isShown && hint.text.contains("换版本"))
+                    assertTrue("The action must fit", hint.layout.getEllipsisCount(0) == 0 && hint.lineCount == 1)
+                }
+                screenshot("single-episode-long-title")
+                send(KeyEvent.KEYCODE_DPAD_CENTER)
+                await("The current episode opens its version picker") { hasVersionPrompt() }
+                screenshot("single-episode-version-picker")
+                send(KeyEvent.KEYCODE_BACK)
+                await("Cancel returns focus to the episode row") {
+                    (ActivityHelper.instance.getTopActivity() as PlayerActivity)
+                        .findViewById<View>(com.xyoye.player_component.R.id.source_rv)
+                        .hasFocus()
+                }
+                send(KeyEvent.KEYCODE_DPAD_CENTER)
+                await("The current episode picker reopens") { hasVersionPrompt() }
+
+                fun versionFocused(file: MediaAsset): Boolean =
+                    instrumentation.uiAutomation.rootInActiveWindow
+                        ?.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT)
+                        ?.findAccessibilityNodeInfosByText(file.fileName)
+                        ?.isNotEmpty() == true
+                await("A version has initial focus") { versionFocused(original) || versionFocused(replacement) }
+                if (!versionFocused(replacement)) send(KeyEvent.KEYCODE_DPAD_DOWN)
+                await("The alternate file is reachable by DPAD") { versionFocused(replacement) }
+                val firstResume = AtomicLong(-1)
+                instrumentation.runOnMainSync {
+                    val player = playerView()
+                    val previous = player.seekRequestedListener
+                    player.seekRequestedListener = { position ->
+                        if (player.getVideoSource().getUniqueKey() == replacement.uniqueKey) firstResume.compareAndSet(-1, position)
+                        previous?.invoke(position)
+                    }
+                }
+                send(KeyEvent.KEYCODE_DPAD_CENTER)
+                checkPlaying(replacement, 0, 1)
+                assertEquals("First seek must use the replacement file's own history", 2800L, firstResume.get())
+                exitPlayer()
+                await("Returns to the episode detail") { page.hasWindowFocus() }
+            }
+        }
+
     private fun automaticQueue(kernel: PlayerType) =
         withQueueSettings(kernel, true) {
-            val next = runBlocking { addEpisode(2, 1) }
+            val (anchor, next) =
+                runBlocking {
+                    val selected = addEpisode(1, 12, suffix = "-1080p-h265")
+                    addEpisode(2, 1, suffix = "-2160p-h264")
+                    selected to addEpisode(2, 1, suffix = "-1080p-h265")
+                }
             val retriever = android.media.MediaMetadataRetriever()
             val duration =
                 try {
-                    retriever.setDataSource(assets.getValue(1 to 12).storagePath)
+                    retriever.setDataSource(anchor.storagePath)
                     requireNotNull(retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)).toLong()
                 } finally {
                     retriever.release()
                 }
             val position = (duration - 8000).coerceAtLeast(0)
-            runBlocking { addHistory(assets.getValue(1 to 12), position, now, duration) }
+            runBlocking {
+                val title = dao.episodes(workId, 2).single().copy(title = "新旅程")
+                dao.putEpisodes(listOf(title))
+                addHistory(anchor, position, now, duration)
+            }
             detail { _, page ->
                 send(KeyEvent.KEYCODE_DPAD_CENTER)
-                checkPlaying(assets.getValue(1 to 12), position, 13)
+                checkPlaying(anchor, position, 13)
                 checkPlaying(next, 0, 13)
-                instrumentation.runOnMainSync { assertEquals(12, playerView().getVideoSource().getGroupIndex()) }
+                send(KeyEvent.KEYCODE_DPAD_DOWN)
+                await("Bottom controls receive DPAD focus after automatic playback") {
+                    (ActivityHelper.instance.getTopActivity() as PlayerActivity)
+                        .findViewById<View>(com.xyoye.player_component.R.id.play_iv)
+                        .hasFocus()
+                }
+                instrumentation.runOnMainSync {
+                    assertEquals(12, playerView().getVideoSource().getGroupIndex())
+                    assertTrue(playerView().getVideoSource().canChooseCurrentVersion())
+                    val playerPage = ActivityHelper.instance.getTopActivity() as PlayerActivity
+                    val title = playerPage.findViewById<TextView>(com.xyoye.player_component.R.id.video_title_tv)
+                    assertEquals("第 2 季 · 第 1 集 · 新旅程", title.text.toString())
+                    val previous = playerPage.findViewById<View>(com.xyoye.player_component.R.id.iv_previous_source)
+                    val nextButton = playerPage.findViewById<View>(com.xyoye.player_component.R.id.iv_next_source)
+                    assertTrue(previous.isEnabled && previous.isFocusable)
+                    assertFalse(nextButton.isEnabled || nextButton.isFocusable)
+                    assertEquals(com.xyoye.player_component.R.id.video_list_iv, previous.nextFocusRightId)
+                }
+                send(KeyEvent.KEYCODE_DPAD_RIGHT)
+                await("Previous episode is reachable") {
+                    ActivityHelper.instance
+                        .getTopActivity()
+                        ?.currentFocus
+                        ?.id == com.xyoye.player_component.R.id.iv_previous_source
+                }
                 screenshot("queue-auto-next-${kernel.value}")
+                send(KeyEvent.KEYCODE_DPAD_RIGHT)
+                await("DPAD skips the disabled next episode") {
+                    ActivityHelper.instance
+                        .getTopActivity()
+                        ?.currentFocus
+                        ?.id == com.xyoye.player_component.R.id.video_list_iv
+                }
                 exitPlayer()
                 await("Automatic playback returns") { page.hasWindowFocus() }
                 assertTrue(PlayerConfig.isAutoPlayNext())

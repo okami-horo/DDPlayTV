@@ -44,6 +44,9 @@ class PlaybackQueueSessionTest {
                     ) as HandoffStoreResult.Success
                 ).value.requestId
             f.session.deliver(request)
+            assertEquals(1, f.backend.current!!.nextSourceIndex())
+            assertNull(f.backend.current!!.automaticNextSourceIndex())
+            assertFalse(f.session.prepareNextNative(f.session.runtime!!.version))
             f.session.selectQueueItem(1, f.session.runtime!!.version)
             val persisted =
                 f

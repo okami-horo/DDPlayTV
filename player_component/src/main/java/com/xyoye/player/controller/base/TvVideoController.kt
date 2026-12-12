@@ -40,7 +40,7 @@ abstract class TvVideoController(
 
                 override fun openEpisodePanel(): Boolean {
                     val videoSource = mControlWrapper.getVideoSource()
-                    if (videoSource.getGroupSize() <= 1) {
+                    if (videoSource.getGroupSize() <= 1 && !videoSource.canChooseCurrentVersion()) {
                         return false
                     }
                     dispatchAction(PlayerAction.OpenEpisodePanel)

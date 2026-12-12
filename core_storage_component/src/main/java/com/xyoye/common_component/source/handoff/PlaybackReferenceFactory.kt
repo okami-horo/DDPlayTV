@@ -2,7 +2,6 @@ package com.xyoye.common_component.source.handoff
 
 import com.xyoye.common_component.config.AppConfig
 import com.xyoye.common_component.playback.handoff.PlaybackCastVideo
-import com.xyoye.common_component.playback.handoff.PlaybackDescriptor
 import com.xyoye.common_component.playback.handoff.PlaybackFileReference
 import com.xyoye.common_component.playback.handoff.PlaybackQueueContext
 import com.xyoye.common_component.playback.handoff.ScreencastDescriptor
@@ -22,7 +21,7 @@ object PlaybackReferenceFactory {
         sort: StorageSort = StorageSortOption.getSort(),
         hideHiddenFiles: Boolean = !AppConfig.isShowHiddenFile(),
         sortAscending: Boolean = StorageSortOption.isAsc()
-    ): PlaybackDescriptor {
+    ): StoredLibraryFileDescriptor {
         val selected = reference(file)
         val items =
             orderedVideos(file.storage.directoryFiles, sort, hideHiddenFiles, sortAscending)

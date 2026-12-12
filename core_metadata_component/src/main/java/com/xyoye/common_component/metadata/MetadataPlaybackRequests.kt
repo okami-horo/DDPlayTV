@@ -3,6 +3,8 @@ package com.xyoye.common_component.metadata
 import androidx.room.withTransaction
 import com.xyoye.common_component.playback.handoff.PlayHistoryDescriptor
 import com.xyoye.common_component.playback.handoff.PlaybackDescriptor
+import com.xyoye.common_component.playback.handoff.PlaybackPreparationFailure
+import com.xyoye.common_component.playback.handoff.PlaybackRequestRejected
 import com.xyoye.common_component.playback.handoff.SeriesPlaybackDescriptor
 import com.xyoye.common_component.playback.handoff.SeriesQueueEntry
 import com.xyoye.common_component.playback.handoff.SeriesQueueFile
@@ -16,6 +18,23 @@ import kotlinx.coroutines.withContext
 class MetadataPlaybackRequests(
     private val repository: MetadataRepository = MetadataCoordinator.repository
 ) {
+    suspend fun directory(original: StoredLibraryFileDescriptor): PlaybackDescriptor =
+        withContext(Dispatchers.IO) {
+            repository.database.withTransaction {
+                val library = repository.database.getMediaLibraryDao().getById(original.libraryId)
+                if (library?.mediaType != original.mediaType) return@withTransaction original
+                val asset =
+                    repository.dao.historyAssets(original.libraryId, original.file.uniqueKey).singleOrNull()
+                        ?: return@withTransaction original
+                if (!asset.available || asset.storagePath != original.file.storagePath) return@withTransaction original
+                val binding = repository.dao.binding(asset.assetId)
+                if (binding?.state != "MATCHED" || binding.mediaKind != "tv" || binding.failure == "FILE_CHANGED") {
+                    return@withTransaction original
+                }
+                build(asset, null, null) as? SeriesPlaybackDescriptor ?: original
+            }
+        }
+
     suspend fun asset(
         assetId: Long,
         season: Int? = null,
@@ -41,6 +60,13 @@ class MetadataPlaybackRequests(
                 val binding = repository.dao.binding(asset.assetId)
                 if (binding?.state != "MATCHED" || binding.mediaKind != "tv" || binding.failure == "FILE_CHANGED") {
                     return@withTransaction original
+                }
+                val seriesId = binding.tmdbId
+                if (!asset.available &&
+                    seriesId != null &&
+                    repository.dao.bindingEpisodes(asset.assetId).any { it.seasonNumber >= 0 && it.episodeNumber > 0 }
+                ) {
+                    throw PlaybackRequestRejected(PlaybackPreparationFailure.MissingHistoryVersion(seriesId, history.id))
                 }
                 build(asset, null, null)
             }
@@ -81,7 +107,8 @@ class MetadataPlaybackRequests(
                         copy.contentGeneration,
                         source.mediaType,
                         MetadataCoordinator.reference(copy),
-                        source.displayName
+                        source.displayName,
+                        MediaNameParser.versionSpec(copy.fileName)
                     )
             }
         val links =
@@ -106,6 +133,7 @@ class MetadataPlaybackRequests(
                     )
                 }.sortedWith(compareBy<SeriesQueueEntry> { it.seasonNumber }.thenBy { it.episodeNumber })
         val index = entries.indexOfFirst { it.seasonNumber == anchor.seasonNumber && it.episodeNumber == anchor.episodeNumber }
-        return SeriesPlaybackDescriptor(seriesId, entries, index, asset.libraryId, requireNotNull(files[asset.assetId]))
+        val selected = requireNotNull(files[asset.assetId])
+        return SeriesPlaybackDescriptor(seriesId, entries, index, asset.libraryId, selected, selected.version)
     }
 }

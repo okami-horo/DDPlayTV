@@ -30,7 +30,8 @@ import com.xyoye.player_component.databinding.LayoutPlayerSettingBinding
 class PlayerSettingView(
     context: Context,
     attrs: AttributeSet? = null,
-    defStyleAttr: Int = 0
+    defStyleAttr: Int = 0,
+    private val onAutoPlayNextChanged: () -> Unit = {}
 ) : BaseSettingView<LayoutPlayerSettingBinding>(context, attrs, defStyleAttr) {
     // 操作项集合（每次展示时根据运行态重建）
     private var settingItems: List<Any> = emptyList()
@@ -179,6 +180,7 @@ class PlayerSettingView(
                 val newStatus = !PlayerInitializer.Player.isAutoPlayNext
                 PlayerInitializer.Player.isAutoPlayNext = newStatus
                 PlayerConfig.putAutoPlayNext(newStatus)
+                onAutoPlayNextChanged()
                 updateItemStatus(item.action, newStatus)
             }
 

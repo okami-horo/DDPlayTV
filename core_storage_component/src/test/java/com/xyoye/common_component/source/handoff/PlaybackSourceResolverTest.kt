@@ -9,6 +9,7 @@ import com.xyoye.common_component.playback.handoff.PlaybackPreparationFailure
 import com.xyoye.common_component.playback.handoff.SeriesPlaybackDescriptor
 import com.xyoye.common_component.playback.handoff.SeriesQueueEntry
 import com.xyoye.common_component.playback.handoff.SeriesQueueFile
+import com.xyoye.common_component.playback.handoff.SeriesVersionSpec
 import com.xyoye.common_component.playback.handoff.StoredLibraryFileDescriptor
 import com.xyoye.common_component.source.factory.StorageVideoSourceFactory
 import com.xyoye.common_component.source.media.StorageVideoSource
@@ -435,18 +436,100 @@ class PlaybackSourceResolverTest {
             assertEquals("S2E1", second.identity.displayTitle)
         }
 
-    @Test fun absentPreferredSourceAndAmbiguousCurrentVersionsRequireAChoiceBeforeOpeningAnyConnection() =
+    @Test fun nativePreloadSkipsTheChosenFilesResumeBeforeAnySmbLookup() =
+        runBlocking {
+            val other = seriesFile(1, "episode1.mkv")
+            val selected = seriesFile(2, "episode2.mkv").copy(version = SeriesVersionSpec("1080p"))
+            val descriptor =
+                SeriesPlaybackDescriptor(
+                    77,
+                    listOf(SeriesQueueEntry(1, 2, "E2", listOf(other, selected))),
+                    0,
+                    library.id,
+                    preferredVersion = selected.version
+                )
+            history =
+                PlayHistoryEntity(
+                    videoName = "second",
+                    url = "private",
+                    mediaType = library.mediaType,
+                    uniqueKey = selected.file.uniqueKey,
+                    storageId = selected.libraryId,
+                    videoPosition = 2800
+                )
+            assertNull(resolver.resolveNativeSeries(descriptor))
+            assertTrue(connections.isEmpty())
+            assertTrue(sources.isEmpty())
+            val controlled = success(descriptor)
+            assertEquals(2800L, controlled.source.getCurrentPosition())
+            assertEquals(2, controlled.playableVersionCount)
+            assertEquals(2, connections.size)
+
+            assets[selected.assetId] = assets.getValue(selected.assetId).copy(available = false)
+            val preload = (resolver.resolveNativeSeries(descriptor) as PlaybackResolutionResult.Success).playback
+            assertEquals(other, (preload.descriptor as SeriesPlaybackDescriptor).selectedFile)
+            assertEquals(1, preload.playableVersionCount)
+        }
+
+    @Test fun absentPreferredSourceRequiresAChoiceBeforeOpeningAnyConnection() =
         runBlocking {
             val one = seriesFile(1, "episode1.mkv", library.id + 1)
-            val two = seriesFile(2, "episode2.mkv", library.id + 1)
             val entry = SeriesQueueEntry(1, 1, "Episode", listOf(one))
             val descriptor = SeriesPlaybackDescriptor(77, listOf(entry), 0, library.id)
             val result = failure(descriptor) as PlaybackPreparationFailure.VersionSelectionRequired
             assertEquals(listOf(one), result.options)
-            val ambiguous = descriptor.copy(entries = listOf(entry.copy(files = listOf(one, two))), preferredLibraryId = one.libraryId)
-            assertEquals(2, (failure(ambiguous) as PlaybackPreparationFailure.VersionSelectionRequired).options.size)
             assertTrue(connections.isEmpty())
             assertTrue(sources.isEmpty())
+        }
+
+    @Test fun sameLibraryVersionsPlayTheFirstNaturalFilenameWithoutAsking() =
+        runBlocking {
+            val ten = seriesFile(1, "episode10.mkv")
+            val two = seriesFile(2, "episode2.mkv")
+            val descriptor =
+                SeriesPlaybackDescriptor(77, listOf(SeriesQueueEntry(1, 1, "Episode", listOf(ten, two))), 0, library.id)
+            assertEquals(two, (success(descriptor).descriptor as SeriesPlaybackDescriptor).selectedFile)
+            assertEquals(1, sources.size)
+        }
+
+    @Test fun consecutiveEpisodesMatchKnownSpecsAndFallbackDoesNotChangeThePreference() =
+        runBlocking {
+            val preferred = SeriesVersionSpec("1080p", "h265", "mkv")
+            val exact = seriesFile(5, "b.mkv").copy(version = preferred)
+            val otherContainer = seriesFile(3, "a.mp4").copy(version = preferred.copy(container = "mp4"))
+            val otherCodec = seriesFile(2, "a.mkv").copy(version = preferred.copy(codec = "h264"))
+            val fallback = seriesFile(8, "episode2.mkv").copy(version = SeriesVersionSpec("2160p"))
+            val descriptor =
+                SeriesPlaybackDescriptor(
+                    77,
+                    listOf(
+                        SeriesQueueEntry(1, 1, "E1", listOf(otherCodec, otherContainer, exact)),
+                        SeriesQueueEntry(1, 2, "E2", listOf(fallback))
+                    ),
+                    0,
+                    library.id,
+                    preferredVersion = preferred
+                )
+            val first = success(descriptor)
+            assertEquals(exact, (first.descriptor as SeriesPlaybackDescriptor).selectedFile)
+            val second = success(first.queue[1]).descriptor as SeriesPlaybackDescriptor
+            assertEquals(fallback, second.selectedFile)
+            assertEquals(preferred, second.preferredVersion)
+
+            assets[exact.assetId] = assets.getValue(exact.assetId).copy(available = false)
+            val back = success(second.queue().first()).descriptor as SeriesPlaybackDescriptor
+            assertEquals(otherContainer, back.selectedFile)
+        }
+
+    @Test fun overlappingCombinedVersionNeedsConfirmationOnlyWhenItIsTheOnlyChoice() =
+        runBlocking {
+            val combined = seriesFile(1, "episode1-2.mkv")
+            val separate = seriesFile(2, "episode2.mkv")
+            val entries = listOf(SeriesQueueEntry(1, 1, "E1", listOf(combined)), SeriesQueueEntry(1, 2, "E2", listOf(combined, separate)))
+            val next = SeriesPlaybackDescriptor(77, entries, 1, library.id)
+            assertEquals(separate, (success(next).descriptor as SeriesPlaybackDescriptor).selectedFile)
+            val onlyCombined = next.copy(entries = listOf(entries.first(), entries.last().copy(files = listOf(combined))))
+            assertEquals(listOf(combined), (failure(onlyCombined) as PlaybackPreparationFailure.VersionSelectionRequired).options)
         }
 
     @Test fun explicitStaleFilesAreNeverSilentlyReplacedAndChoicesExcludeStaleAlternatives() =

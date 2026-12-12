@@ -23,10 +23,11 @@ class SeriesPlaybackDescriptorTest {
         assertEquals(listOf(1, 2), descriptor.queue().map { it.selectedEpisode })
         assertEquals("E1 / E2（合并集）", descriptor.displayTitle())
         assertEquals(merged, descriptor.queue().first().selectedFile)
+        assertEquals(listOf(1, 2), descriptor.copy(selectedFile = null).queue().map { it.selectedEpisode })
     }
 
     @Test fun futureMergedFilesOccupyOnePositionAndRetainTheirCoverageTitle() {
-        val merged = file(2)
+        val merged = file(2, library = 2)
         val entries = listOf(entry(1, listOf(file(1))), entry(2, listOf(merged)), entry(3, listOf(merged)))
         val descriptor = SeriesPlaybackDescriptor(7, entries, 0, 1, entries.first().files.first())
         assertEquals(listOf(0, 1), descriptor.queue().map { it.selectedEpisode })
